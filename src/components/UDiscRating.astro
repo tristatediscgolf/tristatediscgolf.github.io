@@ -1,0 +1,33 @@
+---
+// A course's UDisc star rating as a chip: the UDisc logo plus the rating ("4.3").
+// The rating is copied by hand into the course's front matter (`udisc_rating`).
+// With `href`, the chip links to the course on UDisc and looks the same.
+interface Props {
+  rating: number;
+  href?: string;
+}
+
+const { rating, href } = Astro.props;
+const value = rating.toFixed(1);
+const chip = 'inline-flex items-center gap-1.5 rounded-lg bg-brand-muted py-1 pl-1.5 pr-3 text-base font-display tracking-wide text-brand-ink';
+---
+{href ? (
+  <a
+    href={href}
+    target="_blank"
+    rel="noopener noreferrer"
+    class={`${chip} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary`}
+  >
+    <img src="/images/udisc-icon.png" alt="" aria-hidden="true" width="20" height="20" class="h-5 w-5 rounded" loading="lazy" />
+    <span class="sr-only">UDisc rating </span>
+    <span class="tabular-nums">{value}</span>
+    <span class="sr-only"> out of 5 (view on UDisc, opens in a new tab)</span>
+  </a>
+) : (
+  <span class={chip}>
+    <img src="/images/udisc-icon.png" alt="" aria-hidden="true" width="20" height="20" class="h-5 w-5 rounded" loading="lazy" />
+    <span class="sr-only">UDisc rating </span>
+    <span class="tabular-nums">{value}</span>
+    <span class="sr-only"> out of 5</span>
+  </span>
+)}

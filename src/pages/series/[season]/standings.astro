@@ -1,0 +1,859 @@
+---
+// Full standings for one season, e.g. /series/2026/standings/
+// The base view ranks everyone in the Series. Division, State, and Gender narrow it, and the players
+// left are re-ranked among themselves. Choices are kept in the URL so a view can be shared:
+//   /series/2026/standings/?division=gold&state=vt&gender=women
+// Each player row expands to show their details and counted rounds, and has a stable link
+// (#pdga-<number>) that opens it.
+import { siteConfig } from '../../../config/site';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import type { SeriesPlayer, SeriesSeasonRef } from '../../../utils/series';
+import {
+  GENDER_OPTIONS,
+  STATE_OPTIONS,
+  divisionLabel,
+  divisionSlug,
+  fetchSeason,
+  fetchSeriesIndex,
+  formatAverage,
+  formatModifier,
+  formatPoints,
+  formatRank,
+  formatUpdated,
+  levelClass,
+  pdgaEventUrl,
+  pdgaPlayerUrl,
+  playerAnchor,
+  playerFilterValues,
+  playerLocation,
+  playerName,
+  ratingDivisions,
+  seasonPath,
+  sortSeasons,
+  standingsStatus,
+  toSlug
+} from '../../../utils/series';
+
+export async function getStaticPaths() {
+  const index = await fetchSeriesIndex();
+  return sortSeasons(index?.seasons ?? []).map((season) => ({
+    params: { season: toSlug(season.id) },
+    props: { season, seriesName: siteConfig.seriesName }
+  }));
+}
+
+interface Props {
+  season: SeriesSeasonRef;
+  seriesName: string;
+}
+
+const { season, seriesName } = Astro.props;
+const data = await fetchSeason(season);
+const players = data?.standings ?? [];
+const divisions = ratingDivisions(data);
+const updated = formatUpdated(data?.generatedAt);
+// Short form for the phone toolbar: "Nov 22, 6:01 PM" (the year only when it isn't this season's)
+const updatedShort = data?.generatedAt
+  ? new Date(data.generatedAt).toLocaleString('en-US', {
+      timeZone: 'America/New_York',
+      month: 'short',
+      day: 'numeric',
+      ...(new Date(data.generatedAt).getUTCFullYear().toString() === season.id ? {} : { year: 'numeric' }),
+      hour: 'numeric',
+      minute: '2-digit'
+    })
+  : null;
+const countedLimit = data?.rules?.countedRounds;
+const levels = data?.rules?.levels ?? [];
+const hasUnofficial = players.some((p) => (p.countedRounds ?? []).some((r) => r.isUnofficial));
+// "Final standings" or "After 8 of 13 events", from this season's schedule only
+const status = standingsStatus(data?.events ?? [], data?.generatedAt, hasUnofficial);
+
+const filters = [
+  {
+    key: 'division',
+    label: 'Division',
+    all: 'All',
+    options: divisions.map((d) => ({ value: divisionSlug(d), label: `${d.name} · ${divisionLabel(d)}`, short: d.name }))
+  },
+  { key: 'state', label: 'State', all: 'All', options: STATE_OPTIONS.map((o) => ({ value: o.value, label: o.label, short: o.label })) },
+  { key: 'gender', label: 'Gender', all: 'All', options: GENDER_OPTIONS.map((o) => ({ value: o.value, label: o.label, short: o.label })) }
+];
+
+const searchText = (p: SeriesPlayer) =>
+  [playerName(p), p.pdgaNum ?? '']
+    .join(' ')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase();
+
+const scheduleUrl = `${seasonPath(season)}#schedule-title`;
+
+const title = `${season.name} Standings`;
+const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary';
+const link = `text-brand-secondary underline-offset-2 hover:text-brand-accent hover:underline ${focus}`;
+// Links inside a sentence are underlined so they don't rely on color alone
+const inlineLink = `${link} underline decoration-brand-secondary/40`;
+const th = 'py-3 font-display text-sm uppercase tracking-wide sm:text-base';
+const label = 'font-display uppercase tracking-wide text-slate-600';
+// Field borders are darker than panel borders so the controls stand out (3:1 against the page)
+const field =
+  'h-11 w-full rounded-lg border border-brand-primary/60 bg-white text-base text-brand-ink focus:border-brand-secondary focus:outline-none focus:ring-2 focus:ring-brand-secondary/30';
+const button = `min-h-11 shrink-0 rounded-lg border border-brand-border bg-white px-4 font-display uppercase tracking-wide text-brand-ink transition hover:bg-brand-muted ${focus}`;
+---
+<BaseLayout title={`${title} | ${seriesName}`} description={`${season.name} ${seriesName} standings, by division, state, and gender.`}>
+  <article>
+    <header class="page-header px-6 py-5 sm:py-12">
+      <h1 class="text-balance font-display text-3xl sm:text-5xl">{title}</h1>
+      {/* The current filters, e.g. "Gold · Vermont · Women" (set by the script) */}
+      <p class="mt-1 text-balance font-display text-xl uppercase tracking-wide text-white sm:text-2xl" data-view-name hidden></p>
+      <p class="mt-1 text-pretty text-sm text-white/85 sm:mt-2 sm:text-base">
+        <a href={seasonPath(season)} class="underline decoration-white/40 underline-offset-4 hover:text-brand-accent-light hover:decoration-brand-accent-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{season.name} {seriesName}</a>
+      </p>
+    </header>
+
+    <div class="mx-auto w-full max-w-6xl px-6 pb-12 pt-4 sm:pt-10">
+      {players.length > 0 ? (
+        <>
+          {/* Filters and search. They need JavaScript, so they stay hidden without it and every player shows. */}
+          <form class="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-3 sm:gap-y-3 lg:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.3fr)]" data-filters hidden>
+            {filters.map((f) => (
+              <div class={f.key === 'division' ? 'col-span-2 sm:col-span-1' : ''}>
+                <label for={`filter-${f.key}`} class={`text-sm ${label}`}>{f.label}</label>
+                <div class="relative mt-1">
+                  <select
+                    id={`filter-${f.key}`}
+                    name={f.key}
+                    class={`${field} appearance-none pl-3 pr-9 data-[active]:border-brand-primary data-[active]:bg-brand-muted`}
+                    data-filter={f.key}
+                  >
+                    <option value="" data-label={f.all}>{f.all}</option>
+                    {f.options.map((o) => <option value={o.value} data-short={o.short} data-label={o.label}>{o.label}</option>)}
+                  </select>
+                  <svg class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
+                  </svg>
+                </div>
+              </div>
+            ))}
+            <div class="col-span-2 sm:col-span-3 lg:col-span-1">
+              <label for="player-search" class={`sr-only text-sm sm:not-sr-only ${label}`}>Find a player</label>
+              <div class="relative sm:mt-1">
+                <svg class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-500" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                  <path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.45 4.39l3.08 3.08a.75.75 0 1 1-1.06 1.06l-3.08-3.08A7 7 0 0 1 2 9Z" clip-rule="evenodd" />
+                </svg>
+                <input
+                  id="player-search"
+                  type="search"
+                  inputmode="search"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="Name or PDGA number"
+                  class={`${field} pl-10 pr-3 placeholder:text-slate-500`}
+                  data-player-search
+                />
+              </div>
+            </div>
+          </form>
+
+          {/* Count, freshness, and actions */}
+          <div class="mt-3 flex items-start justify-between gap-3 sm:mt-5">
+            <p class="sr-only" aria-live="polite" data-search-announce></p>
+            <div class="min-w-0 text-sm">
+              <p class="text-slate-800">
+                <span class="font-semibold" data-result-count>{players.length} players</span><span class="hidden font-semibold sm:inline" data-ranked hidden>, ranked among themselves</span>
+                <span data-clear-filters hidden>
+                  {' · '}<button type="button" class={`-my-3 inline-flex items-center py-3 font-semibold ${link}`} data-clear-filters-button>Show everyone</button>
+                </span>
+              </p>
+              <p class="text-slate-600">
+                {status && <span>{status}{updated ? ' · ' : ''}</span>}
+                {updated && (
+                  <span>
+                    <span class="whitespace-nowrap sm:hidden">Updated {updatedShort}</span>
+                    <span class="hidden whitespace-nowrap sm:inline">Updated {updated}</span>
+                  </span>
+                )}
+                {/* Its own line on phones, where the freshness line fills the width */}
+                <span class="whitespace-nowrap max-sm:block">{(status || updated) && <span class="max-sm:hidden"> · </span>}<a href="#how-it-works" class={link} data-open-how>How points work</a></span>
+              </p>
+              <p class="mt-1 text-slate-700" role="status" data-notice hidden></p>
+            </div>
+            <div class="flex shrink-0 items-center gap-2">
+              <button type="button" class={`${button} text-sm max-sm:!hidden`} data-toggle-all hidden>Expand all</button>
+            </div>
+          </div>
+
+          {/* Search matches outside the current filters, while some match inside too */}
+          <p class="mt-3 flex flex-wrap items-center gap-x-3 rounded-lg border border-brand-border bg-brand-surface px-4 text-sm text-slate-700" data-outside hidden>
+            <span class="py-2" data-outside-text></span>
+            <button type="button" class={`-my-px min-h-11 font-semibold ${link}`} data-search-all>Search all players</button>
+          </p>
+
+          <div class="standings -mx-6 mt-3 overflow-clip border-y border-brand-border bg-white sm:mx-0 sm:mt-4 sm:rounded-lg sm:border">
+            <table class="w-full table-fixed text-left text-slate-800">
+              <caption class="sr-only">{title}. Select a player to show their details and counted rounds.</caption>
+              <thead class="text-white">
+                <tr>
+                  <th scope="col" class={`${th} w-14 pl-3 pr-2 text-right sm:w-20 sm:pl-4 sm:pr-3`}>Rank</th>
+                  <th scope="col" class={`${th} px-2 sm:px-3`}>Player</th>
+                  <th scope="col" class={`${th} hidden w-64 px-4 lg:table-cell`}>Location</th>
+                  <th scope="col" class={`${th} hidden w-36 px-4 text-right md:table-cell`}>Player rating</th>
+                  <th scope="col" class={`${th} hidden w-36 px-4 text-right xl:table-cell`}>Average points</th>
+                  <th scope="col" class={`${th} w-16 px-2 text-right sm:w-24 sm:px-4`}>Rounds</th>
+                  <th scope="col" class={`${th} w-[5.75rem] pl-2 pr-4 text-right sm:w-32 sm:pr-5`}>Points</th>
+                </tr>
+              </thead>
+              {players.map((player) => {
+                const anchor = playerAnchor(player);
+                const detailId = `${anchor}-details`;
+                const name = playerName(player);
+                const location = playerLocation(player);
+                const rounds = player.countedRounds ?? [];
+                const unofficial = rounds.some((r) => r.isUnofficial);
+                const pdgaUrl = pdgaPlayerUrl(player.pdgaNum);
+                const values = playerFilterValues(player, divisions);
+                const division = divisions.find((d) => divisionSlug(d) === values.division);
+                return (
+                  <tbody
+                    id={anchor}
+                    data-player
+                    data-search={searchText(player)}
+                    data-sum={player.sum}
+                    data-division={values.division ?? ''}
+                    data-state={values.state ?? ''}
+                    data-gender={values.gender ?? ''}
+                  >
+                    <tr class="cursor-pointer border-t border-brand-muted transition-colors hover:bg-brand-muted/50" data-player-row>
+                      <td class="whitespace-nowrap py-1 pl-3 pr-2 text-right tabular-nums sm:pl-4 sm:pr-3" data-rank>{formatRank(player)}</td>
+                      <td class="py-1 pr-1 sm:pr-2">
+                        <button
+                          type="button"
+                          aria-expanded="false"
+                          aria-controls={detailId}
+                          class="flex min-h-11 w-full items-center gap-2 rounded px-1 text-left font-medium text-brand-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-secondary sm:px-2"
+                          data-player-toggle
+                        >
+                          <span class="min-w-0 break-words">{name}</span>
+                          <svg class="h-4 w-4 shrink-0 text-slate-500 transition-transform motion-reduce:transition-none" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" data-chevron>
+                            <path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 0 1 .02-1.06L11.17 10 7.23 6.29a.75.75 0 1 1 1.04-1.08l4.5 4.25a.75.75 0 0 1 0 1.08l-4.5 4.25a.75.75 0 0 1-1.06-.02Z" clip-rule="evenodd" />
+                          </svg>
+                        </button>
+                      </td>
+                      <td class="hidden truncate px-4 py-1 text-slate-700 lg:table-cell" title={location || undefined}>{location || '—'}</td>
+                      <td class="hidden px-4 py-1 text-right tabular-nums text-slate-700 md:table-cell">{player.currentRating ?? '—'}</td>
+                      <td class="hidden px-4 py-1 text-right tabular-nums text-slate-700 xl:table-cell">{formatAverage(player.average)}</td>
+                      <td class="whitespace-nowrap px-2 py-1 text-right tabular-nums sm:px-4">{player.roundsCounted}</td>
+                      <td class={`whitespace-nowrap py-1 pl-2 pr-4 text-right font-semibold tabular-nums sm:pr-5 ${unofficial ? 'italic' : ''}`}>
+                        {formatPoints(player.sum)}
+                        {unofficial && <span class="sr-only"> (includes an unofficial rating)</span>}
+                      </td>
+                    </tr>
+                    <tr id={detailId} hidden data-details>
+                      <td colspan="7" class="border-t border-brand-muted bg-brand-background px-4 pb-5 pt-4 sm:px-5">
+                        <div class="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
+                          <dl class="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3 lg:grid-cols-4">
+                            <div class="col-span-2 sm:col-span-1 lg:hidden">
+                              <dt class={label}>Location</dt>
+                              <dd class="mt-0.5 text-slate-800">{location || '—'}</dd>
+                            </div>
+                            <div class="md:hidden">
+                              <dt class={label}>Rating</dt>
+                              <dd class="mt-0.5 tabular-nums text-slate-800">{player.currentRating ?? '—'}</dd>
+                            </div>
+                            <div>
+                              <dt class={label}>Division</dt>
+                              <dd class="mt-0.5 text-slate-800">{division ? `${division.name} · ${divisionLabel(division)}` : '—'}</dd>
+                            </div>
+                            <div data-overall>
+                              <dt class={label}>Overall rank</dt>
+                              <dd class="mt-0.5 tabular-nums text-slate-800">{formatRank(player)} of {players.length}</dd>
+                            </div>
+                            <div>
+                              <dt class={label}>PDGA #</dt>
+                              <dd class="mt-0.5 tabular-nums">
+                                {pdgaUrl ? (
+                                  <a href={pdgaUrl} target="_blank" rel="noopener noreferrer" class={`-my-3 inline-flex items-center gap-1 py-3 ${link}`}>
+                                    {player.pdgaNum}
+                                    <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M4.25 5.5a.75.75 0 0 0-.75.75v8.5c0 .41.34.75.75.75h8.5a.75.75 0 0 0 .75-.75v-4a.75.75 0 0 1 1.5 0v4A2.25 2.25 0 0 1 12.75 17h-8.5A2.25 2.25 0 0 1 2 14.75v-8.5A2.25 2.25 0 0 1 4.25 4h5a.75.75 0 0 1 0 1.5h-5Zm7.25-.75a.75.75 0 0 1 .75-.75h3.5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0V6.56l-5.22 5.22a.75.75 0 1 1-1.06-1.06l5.22-5.22h-1.69a.75.75 0 0 1-.75-.75Z" clip-rule="evenodd" /></svg>
+                                    <span class="sr-only">(PDGA profile, opens in a new tab)</span>
+                                  </a>
+                                ) : (
+                                  '—'
+                                )}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt class={label}>Events played</dt>
+                              <dd class="mt-0.5 tabular-nums text-slate-800">{player.eventsPlayed ?? '—'}</dd>
+                            </div>
+                            <div>
+                              <dt class={label}>Total rounds</dt>
+                              <dd class="mt-0.5 tabular-nums text-slate-800">{player.totalRounds ?? '—'}</dd>
+                            </div>
+                            <div class="xl:hidden">
+                              <dt class={label}>Average points</dt>
+                              <dd class="mt-0.5 tabular-nums text-slate-800">{formatAverage(player.average)}</dd>
+                            </div>
+                          </dl>
+                          <a href={`#${anchor}`} class={`-my-3 inline-flex items-center py-3 font-display text-sm uppercase tracking-wide ${link}`} title="Link to this player, with the current filters">Share this player</a>
+                        </div>
+
+                        {rounds.length > 0 && (
+                          <div class="mt-5">
+                            <p class={`text-sm ${label}`} aria-hidden="true">
+                              Counted rounds{countedLimit ? ` · ${rounds.length} of ${countedLimit}` : ''}
+                            </p>
+
+                            {/* One list for every screen size: stacked on phones, a row per round on wider screens */}
+                            <ul class="mt-2 divide-y divide-brand-muted rounded-lg border border-brand-border bg-white text-sm" aria-label={`Counted rounds for ${name}`}>
+                              {rounds.map((round) => (
+                                <li class={`px-3 py-2.5 sm:flex sm:items-center sm:gap-4 ${round.isUnofficial ? 'italic text-slate-600' : 'text-slate-800'}`}>
+                                  <p class="min-w-0 sm:flex-1">
+                                    {pdgaEventUrl(round.eventId) ? (
+                                      <a href={pdgaEventUrl(round.eventId)} target="_blank" rel="noopener noreferrer" class={link}>{round.eventName}</a>
+                                    ) : (
+                                      round.eventName
+                                    )}
+                                    {round.isUnofficial && (
+                                      <span class="ml-2 inline-flex rounded border border-dashed border-slate-400 px-1.5 py-0.5 text-xs not-italic font-display uppercase tracking-wide text-slate-600">Unofficial</span>
+                                    )}
+                                  </p>
+                                  <p class="mt-1 flex items-center gap-x-3 not-italic text-slate-700 sm:mt-0 sm:shrink-0">
+                                    <span class="sm:w-24">
+                                      {round.level && <span class={`inline-flex rounded px-2 py-0.5 text-xs font-display uppercase tracking-wide ${levelClass(round.level)}`}>{round.level}</span>}
+                                    </span>
+                                    <span class="whitespace-nowrap sm:w-12">{round.round != null ? `Rd ${round.round}` : ''}</span>
+                                    <span class="ml-auto whitespace-nowrap text-right tabular-nums sm:w-48">
+                                      {round.rating ?? '—'}{round.modifier != null && <> <span class="mx-0.5 inline-flex rounded border border-brand-accent/40 px-1.5 text-xs font-semibold not-italic leading-5 text-brand-accent" title="Bonus points for the event's level">{formatModifier(round.modifier)}<span class="sr-only"> bonus</span></span></>} = <strong class={`font-semibold text-slate-900 ${round.isUnofficial ? 'italic' : ''}`}>{formatPoints(round.weighted)}</strong>
+                                    </span>
+                                  </p>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  </tbody>
+                );
+              })}
+            </table>
+
+            {/* Filled in by the script: what didn't match, and the nearest ways out */}
+            <div class="border-t border-brand-border px-4 py-6 text-center sm:px-5" data-no-results hidden>
+              <p class="text-slate-800" data-no-results-text></p>
+              <p class="mt-1 text-sm text-slate-600" data-no-results-tip></p>
+              <div class="mt-3 flex flex-wrap justify-center gap-2" data-no-results-actions></div>
+            </div>
+          </div>
+
+          {hasUnofficial && (
+            <p class="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+              <span class="inline-flex rounded border border-dashed border-slate-400 px-2 py-0.5 text-xs font-display uppercase tracking-wide text-slate-600">Unofficial</span>
+              Points in italics include a round rating PDGA hasn't made official yet. They may change.
+            </p>
+          )}
+
+          {/* Without JavaScript, show every player's details so nothing is out of reach */}
+          <noscript>
+            <style is:inline>.standings tr[data-details] { display: table-row !important; }</style>
+          </noscript>
+        </>
+      ) : (
+        <div class="rounded-lg border border-brand-border bg-white px-5 py-6">
+          <p class="text-slate-800">
+            {data
+              ? `Standings start after the first ${season.name} Series event.`
+              : "Standings aren't available right now. The site couldn't reach the results service when it was last updated."}
+          </p>
+          <p class="mt-2 text-sm text-slate-600">
+            See the <a href={scheduleUrl} class={inlineLink}>{season.name} Series schedule</a>{data && <>, and how the standings work below</>}.
+          </p>
+        </div>
+      )}
+
+      <details id="how-it-works" open={players.length === 0 ? true : undefined} class="group mt-6 scroll-mt-24 rounded-lg border border-brand-border bg-white" data-how>
+        <summary class={`flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 font-display uppercase tracking-wide text-brand-ink [&::-webkit-details-marker]:hidden ${focus}`}>
+          How the standings work
+          <svg class="h-4 w-4 shrink-0 text-slate-500 transition-transform motion-reduce:transition-none group-open:rotate-90" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 0 1 .02-1.06L11.17 10 7.23 6.29a.75.75 0 1 1 1.04-1.08l4.5 4.25a.75.75 0 0 1 0 1.08l-4.5 4.25a.75.75 0 0 1-1.06-.02Z" clip-rule="evenodd" />
+          </svg>
+        </summary>
+        <div class="border-t border-brand-border px-4 py-4">
+          <div class="space-y-3 text-slate-800 md:grid md:grid-cols-2 md:gap-x-10 md:gap-y-3 md:space-y-0">
+            {countedLimit && (
+              <p>
+                <strong class="font-semibold">Points.</strong> A player's points are the sum of their best {countedLimit} round ratings from Series events.
+                {levels.length > 0 && (
+                  <> Each round rating gets bonus points for the event's level: {levels.map((l) => `${l.name} ${formatModifier(l.modifier)}`).join(', ')}.</>
+                )}
+              </p>
+            )}
+            {countedLimit && players.length > 0 && (
+              <p>
+                <strong class="font-semibold">Rounds.</strong> The Rounds column shows how many of a player's rounds count toward their points, up to {countedLimit}. Because points add up, more counted rounds usually means a higher rank.
+              </p>
+            )}
+            {players.length > 0 && (
+              <p>
+                <strong class="font-semibold">Filters.</strong> Everyone in the Series is ranked together. Division follows PDGA player rating, while State and Gender come from each player's PDGA profile. Ranks are recounted within whatever you choose, and the address bar keeps your choices so you can share the view. Players whose profile has no rating, location, or gender only appear when that filter is set to All.
+              </p>
+            )}
+            <p>
+              <strong class="font-semibold">Getting on the list.</strong> Play a rated round at any <a href={scheduleUrl} class={inlineLink}>Series event</a> and you'll appear here once the standings next update.
+            </p>
+          </div>
+        </div>
+      </details>
+
+      <div class="mt-10 flex flex-wrap items-center justify-between gap-4">
+        <a href={seasonPath(season)} class={`inline-flex min-h-11 items-center gap-1 font-display uppercase tracking-wide ${link}`}>
+          <span aria-hidden="true">&larr;</span> {season.name} {seriesName}
+        </a>
+        {players.length > 20 && (
+          <a href="#top" class={`inline-flex min-h-11 items-center gap-1 font-display uppercase tracking-wide ${link}`} data-back-to-top>
+            Back to top <span aria-hidden="true">&uarr;</span>
+          </a>
+        )}
+      </div>
+    </div>
+  </article>
+</BaseLayout>
+
+<style is:global>
+  /* Sticky column headers sit just under the sticky site nav (its height is measured in the script) */
+  .standings > table > thead th {
+    position: sticky;
+    top: var(--site-header-height, 0px);
+    z-index: 10;
+    background-color: theme('colors.brand.primary');
+  }
+
+  /* Zebra striping that stays even while filters and search hide rows */
+  .standings tbody[data-player]:nth-child(even of tbody[data-player]:not([hidden])) > tr[data-player-row] {
+    background-color: theme('colors.brand.muted / 55%');
+  }
+  .standings tbody[data-player] > tr[data-player-row]:hover {
+    background-color: theme('colors.brand.muted');
+  }
+
+  /* A linked player (#pdga-…) is highlighted and lands below the sticky headers */
+  .standings tbody[data-player] {
+    scroll-margin-top: calc(var(--site-header-height, 0px) + 3.5rem);
+  }
+  .standings tbody[data-player]:target > tr[data-player-row] {
+    background-color: theme('colors.brand.secondary / 10%');
+  }
+
+  .standings [data-player-toggle][aria-expanded='true'] [data-chevron] {
+    transform: rotate(90deg);
+  }
+
+  /* The hidden attribute wins over display utilities (flex, grid, inline-flex) on these */
+  form[data-filters][hidden],
+  [data-outside][hidden],
+  [data-back-to-top][hidden],
+  [data-ranked][hidden] {
+    display: none;
+  }
+
+  /* Overall rank only adds anything once filters re-rank the list */
+  .standings:not([data-filtered]) [data-overall] {
+    display: none;
+  }
+</style>
+
+<script>
+  type FilterKey = 'division' | 'state' | 'gender';
+  const KEYS: FilterKey[] = ['division', 'state', 'gender'];
+  // Expanding every row of the full list would be thousands of elements, so Expand all waits for a shorter list
+  const EXPAND_ALL_LIMIT = 100;
+  const ANY: Record<FilterKey, string> = { division: 'Any division', state: 'Any state', gender: 'Any gender' };
+
+  const table = document.querySelector<HTMLElement>('.standings');
+  const players = Array.from(document.querySelectorAll<HTMLElement>('tbody[data-player]'));
+  const toggles = Array.from(document.querySelectorAll<HTMLButtonElement>('button[data-player-toggle]'));
+  const toggleAll = document.querySelector<HTMLButtonElement>('button[data-toggle-all]');
+  const form = document.querySelector<HTMLFormElement>('form[data-filters]');
+  const selects = Object.fromEntries(
+    KEYS.map((key) => [key, document.querySelector<HTMLSelectElement>(`select[data-filter="${key}"]`)])
+  ) as Record<FilterKey, HTMLSelectElement | null>;
+  const search = document.querySelector<HTMLInputElement>('input[data-player-search]');
+  const count = document.querySelector<HTMLElement>('[data-result-count]');
+  const noResults = document.querySelector<HTMLElement>('[data-no-results]');
+  const noResultsText = document.querySelector<HTMLElement>('[data-no-results-text]');
+  const noResultsTip = document.querySelector<HTMLElement>('[data-no-results-tip]');
+  const noResultsActions = document.querySelector<HTMLElement>('[data-no-results-actions]');
+  const outside = document.querySelector<HTMLElement>('[data-outside]');
+  const outsideText = document.querySelector<HTMLElement>('[data-outside-text]');
+  const clearFilters = document.querySelector<HTMLElement>('[data-clear-filters]');
+  const notice = document.querySelector<HTMLElement>('[data-notice]');
+  const viewName = document.querySelector<HTMLElement>('[data-view-name]');
+  const caption = document.querySelector<HTMLElement>('.standings caption');
+  const backToTop = document.querySelector<HTMLElement>('[data-back-to-top]');
+  const announce = document.querySelector<HTMLElement>('[data-search-announce]');
+  const baseTitle = document.title;
+  const baseCaption = caption?.textContent ?? '';
+  const total = players.length;
+
+  // Sticky headers sit under the site nav, whose height changes with the layout
+  const siteHeader = document.querySelector<HTMLElement>('body > header');
+  function measureHeader() {
+    document.documentElement.style.setProperty('--site-header-height', `${siteHeader?.offsetHeight ?? 0}px`);
+  }
+  measureHeader();
+  window.addEventListener('resize', measureHeader);
+
+  // Details rows span every visible column. Location, rating, and average columns hide on
+  // narrower screens, and a span wider than the visible columns leaves an empty strip.
+  const headerCells = [...document.querySelectorAll<HTMLElement>('.standings > table > thead th')];
+  const detailCells = [...document.querySelectorAll<HTMLTableCellElement>('.standings tr[data-details] > td')];
+  let span = 0;
+  function syncDetailSpan() {
+    const visible = headerCells.filter((th) => th.offsetWidth > 0).length;
+    if (visible === span) return;
+    span = visible;
+    detailCells.forEach((td) => (td.colSpan = visible));
+  }
+  syncDetailSpan();
+  window.addEventListener('resize', syncDetailSpan);
+
+  // "How points work" opens the explainer below the table
+  const how = document.querySelector<HTMLDetailsElement>('details[data-how]');
+  document.querySelector('[data-open-how]')?.addEventListener('click', () => {
+    if (how) how.open = true;
+  });
+  if (location.hash === '#how-it-works' && how) how.open = true;
+
+  // Expand / collapse
+  const isExpanded = (button: HTMLButtonElement) => button.getAttribute('aria-expanded') === 'true';
+  const isVisible = (button: HTMLButtonElement) => !button.closest<HTMLElement>('tbody[data-player]')?.hidden;
+
+  function syncToggleAll() {
+    if (!toggleAll) return;
+    const visible = toggles.filter(isVisible);
+    toggleAll.hidden = visible.length === 0 || visible.length > EXPAND_ALL_LIMIT;
+    toggleAll.textContent = visible.length > 0 && visible.every(isExpanded) ? 'Collapse all' : 'Expand all';
+  }
+
+  function setExpanded(button: HTMLButtonElement, expanded: boolean) {
+    const detail = document.getElementById(button.getAttribute('aria-controls')!);
+    if (!detail) return;
+    detail.hidden = !expanded;
+    button.setAttribute('aria-expanded', String(expanded));
+  }
+
+  // The name is the button, but a tap anywhere on the row works too
+  document.querySelectorAll<HTMLTableRowElement>('tr[data-player-row]').forEach((row) => {
+    const button = row.querySelector<HTMLButtonElement>('button[data-player-toggle]');
+    if (!button) return;
+    row.addEventListener('click', () => {
+      setExpanded(button, !isExpanded(button));
+      syncToggleAll();
+    });
+  });
+
+  toggleAll?.addEventListener('click', () => {
+    const visible = toggles.filter(isVisible);
+    const expand = !visible.every(isExpanded);
+    visible.forEach((button) => setExpanded(button, expand));
+    syncToggleAll();
+  });
+
+  // Filters and search
+  const normalize = (value: string) =>
+    value
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .trim();
+  const plural = (n: number) => `${n} player${n === 1 ? '' : 's'}`;
+  let announceTimer = 0;
+
+  function currentFilter() {
+    return Object.fromEntries(KEYS.map((key) => [key, selects[key]?.value ?? ''])) as Record<FilterKey, string>;
+  }
+
+  // Keep the choices in the address bar so the view can be shared
+  function writeUrl(keepHash: boolean) {
+    const params = new URLSearchParams(location.search);
+    const filter = currentFilter();
+    KEYS.forEach((key) => (filter[key] ? params.set(key, filter[key]) : params.delete(key)));
+    const query = params.toString();
+    history.replaceState(null, '', `${location.pathname}${query ? `?${query}` : ''}${keepHash ? location.hash : ''}`);
+  }
+
+  const matchesKeys = (p: HTMLElement, filter: Record<FilterKey, string>, skip?: FilterKey) =>
+    KEYS.every((key) => key === skip || !filter[key] || p.dataset[key] === filter[key]);
+  const matchesTerms = (p: HTMLElement, terms: string[]) => terms.every((term) => (p.dataset.search ?? '').includes(term));
+  const nameOf = (p: HTMLElement) => p.querySelector('[data-player-toggle] span')?.textContent ?? 'This player';
+  const shortLabel = (key: FilterKey, value: string) =>
+    [...(selects[key]?.options ?? [])].find((o) => o.value === value)?.dataset.short ?? value;
+
+  // Where a player sits, for the first filter that leaves them out: "is in Blue", "has no known location"
+  function whereIs(p: HTMLElement, filter: Record<FilterKey, string>) {
+    const key = KEYS.find((k) => filter[k] && p.dataset[k] !== filter[k]);
+    const value = key ? p.dataset[key] ?? '' : '';
+    if (key === 'division') return value ? `is in ${shortLabel('division', value)}` : 'has no PDGA rating';
+    if (key === 'state') {
+      if (value === 'other') return 'is located outside MA, VT, and NH';
+      return value ? `is located in ${shortLabel('state', value)}` : 'has no known location';
+    }
+    if (key === 'gender') return value ? `is listed under ${shortLabel('gender', value)}` : 'has no gender on their PDGA profile';
+    return 'is outside these filters';
+  }
+
+  function actionButton(text: string, onClick: () => void) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `min-h-11 rounded-lg border border-brand-border bg-white px-4 text-sm font-display uppercase tracking-wide text-brand-ink transition hover:bg-brand-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary`;
+    button.textContent = text;
+    button.addEventListener('click', onClick);
+    return button;
+  }
+
+  // Each option shows how many players it would leave, given the other filters: "Women (23)"
+  function updateOptionCounts(filter: Record<FilterKey, string>) {
+    KEYS.forEach((key) => {
+      const others = players.filter((p) => matchesKeys(p, filter, key));
+      [...(selects[key]?.options ?? [])].forEach((option) => {
+        const n = option.value ? others.filter((p) => p.dataset[key] === option.value).length : others.length;
+        // The chosen option shows just its name (the count line has its number); the rest show counts
+        option.textContent = option.selected ? option.dataset.label! : `${option.dataset.label} (${n})`;
+      });
+    });
+  }
+
+  function apply() {
+    const filter = currentFilter();
+    const filtered = KEYS.some((key) => filter[key]);
+    const query = search?.value.trim() ?? '';
+    const terms = normalize(query).split(/\s+/).filter(Boolean);
+
+    // Narrow by filters, then rank what's left by points (players are already in points order)
+    const inView = players.filter((p) => matchesKeys(p, filter));
+    const perSum = new Map<string, number>();
+    inView.forEach((p) => perSum.set(p.dataset.sum!, (perSum.get(p.dataset.sum!) ?? 0) + 1));
+    let rank = 0;
+    let lastSum: string | undefined;
+    inView.forEach((p, i) => {
+      if (p.dataset.sum !== lastSum) rank = i + 1;
+      lastSum = p.dataset.sum;
+      const cell = p.querySelector<HTMLElement>('[data-rank]');
+      if (cell) cell.textContent = (perSum.get(p.dataset.sum!) ?? 0) > 1 ? `T-${rank}` : `${rank}`;
+    });
+
+    // Search hides rows without changing ranks
+    const inViewSet = new Set(inView);
+    let shown = 0;
+    players.forEach((p) => {
+      const match = inViewSet.has(p) && matchesTerms(p, terms);
+      p.hidden = !match;
+      if (match) shown += 1;
+    });
+    // Players the search finds that the filters leave out
+    const elsewhere = filtered && terms.length ? players.filter((p) => !inViewSet.has(p) && matchesTerms(p, terms)) : [];
+
+    if (table) table.toggleAttribute('data-filtered', filtered);
+    KEYS.forEach((key) => selects[key]?.toggleAttribute('data-active', Boolean(filter[key])));
+    updateOptionCounts(filter);
+
+    // Name the view: "Gold · Vermont · Women"
+    const names = KEYS.filter((key) => filter[key]).map((key) => shortLabel(key, filter[key]));
+    const view = names.join(' · ');
+    if (viewName) {
+      viewName.textContent = view;
+      viewName.hidden = !filtered;
+    }
+    document.title = filtered ? `${view} | ${baseTitle}` : baseTitle;
+    if (caption) caption.textContent = filtered ? `${baseCaption.replace(/\.\s.*$/, '')}: ${view}, ranked among themselves. Select a player to show their details and counted rounds.` : baseCaption;
+
+    if (count) {
+      count.textContent = terms.length
+        ? `Showing ${shown} of ${plural(inView.length)}`
+        : filtered
+          ? `${inView.length} of ${plural(total)}`
+          : plural(total);
+    }
+
+    document.querySelector<HTMLElement>('[data-ranked]')?.toggleAttribute('hidden', !filtered || terms.length > 0);
+    // One way back to everyone at a time: the toolbar button, or the no-results actions
+    if (clearFilters) clearFilters.hidden = !filtered || shown === 0;
+
+    // Some results, plus more outside the filters
+    if (outside && outsideText) {
+      outside.hidden = !(shown > 0 && elsewhere.length > 0);
+      if (!outside.hidden) {
+        outsideText.textContent =
+          elsewhere.length === 1
+            ? `${nameOf(elsewhere[0])} also matches, but ${whereIs(elsewhere[0], filter)}.`
+            : `${elsewhere.length} more players match “${query}” outside these filters.`;
+      }
+    }
+
+    // No results: say what didn't match and offer the nearest ways out
+    if (noResults) noResults.hidden = shown > 0;
+    if (shown === 0 && noResultsText && noResultsTip && noResultsActions) {
+      noResultsActions.replaceChildren();
+      if (elsewhere.length > 0) {
+        noResultsText.textContent =
+          elsewhere.length === 1
+            ? `${nameOf(elsewhere[0])} ${whereIs(elsewhere[0], filter)}, outside these filters.`
+            : `${elsewhere.length} players match “${query}”, but not with these filters.`;
+        noResultsTip.textContent = '';
+        noResultsActions.append(actionButton(elsewhere.length === 1 ? `Show ${nameOf(elsewhere[0])}` : 'Search all players', searchAll));
+      } else if (terms.length) {
+        noResultsText.textContent = `No players match “${query}”.`;
+        noResultsTip.textContent = 'Check the spelling, or try a last name or PDGA number.';
+        noResultsActions.append(actionButton('Clear search', clearSearch));
+      } else {
+        noResultsText.textContent = 'No players match these filters.';
+        // Dropping one filter at a time, with how many players each would bring back
+        const ways = KEYS.filter((key) => filter[key])
+          .map((key) => ({ key, n: players.filter((p) => matchesKeys(p, filter, key)).length }))
+          .filter((w) => w.n > 0);
+        noResultsTip.textContent = ways.length ? 'Try dropping one:' : '';
+        ways.forEach(({ key, n }) =>
+          noResultsActions.append(
+            actionButton(`${ANY[key]} · ${plural(n)}`, () => dropFilter(key))
+          )
+        );
+        noResultsActions.append(actionButton('Show everyone', () => reset(true)));
+      }
+    }
+
+    // Back to top is only worth it on a long list
+    if (backToTop) backToTop.hidden = shown <= 20;
+
+    // Announce the result once changes pause, not on every keystroke
+    window.clearTimeout(announceTimer);
+    announceTimer = window.setTimeout(() => {
+      if (!announce) return;
+      const prefix = filtered ? `${view}: ` : '';
+      announce.textContent = filtered || terms.length ? (shown > 0 ? `${prefix}${plural(shown)} shown` : `${prefix}no players match`) : '';
+    }, 600);
+
+    syncToggleAll();
+  }
+
+  function setNotice(text: string) {
+    if (!notice) return;
+    notice.textContent = text;
+    notice.hidden = !text;
+  }
+
+  // Every change the visitor makes: update the list, the address bar, and drop any old notice
+  function changed() {
+    setNotice('');
+    apply();
+    writeUrl(false);
+  }
+
+  function reset(focusFilters = false) {
+    KEYS.forEach((key) => {
+      if (selects[key]) selects[key]!.value = '';
+    });
+    if (search) search.value = '';
+    changed();
+    // The button that was pressed hides itself, so put focus somewhere useful
+    if (focusFilters) selects.division?.focus();
+  }
+
+  function dropFilter(key: FilterKey) {
+    if (selects[key]) selects[key]!.value = '';
+    changed();
+    selects[key]?.focus();
+  }
+
+  // Keep the search, drop the filters
+  function searchAll() {
+    KEYS.forEach((key) => {
+      if (selects[key]) selects[key]!.value = '';
+    });
+    changed();
+    search?.focus();
+  }
+
+  function clearSearch() {
+    if (search) search.value = '';
+    changed();
+    search?.focus();
+  }
+
+  if (form && players.length > 0) {
+    form.hidden = false;
+    form.addEventListener('submit', (event) => event.preventDefault());
+    KEYS.forEach((key) => selects[key]?.addEventListener('change', changed));
+    search?.addEventListener('input', () => {
+      setNotice('');
+      apply();
+    });
+    document.querySelector('[data-clear-filters-button]')?.addEventListener('click', () => reset(true));
+    document.querySelector('[data-search-all]')?.addEventListener('click', searchAll);
+
+    // Start from the choices in the URL, ignoring any that aren't options on this page
+    const params = new URLSearchParams(location.search);
+    KEYS.forEach((key) => {
+      const value = params.get(key)?.toLowerCase();
+      const select = selects[key];
+      if (value && select && [...select.options].some((o) => o.value === value)) select.value = value;
+    });
+    apply();
+    writeUrl(true);
+  }
+
+  // Opening a player link (#pdga-12345) shows that player's details. If the filters or search
+  // hide the player, everyone is shown again first.
+  function openFromHash() {
+    const id = decodeURIComponent(location.hash.slice(1));
+    if (!id) return null;
+    const player = document.getElementById(id);
+    if (!player?.matches('tbody[data-player]')) return null;
+    if (player.hidden) {
+      const hadFilters = KEYS.some((key) => selects[key]?.value);
+      KEYS.forEach((key) => {
+        if (selects[key]) selects[key]!.value = '';
+      });
+      if (search) search.value = '';
+      apply();
+      writeUrl(true);
+      if (hadFilters) setNotice(`Showing everyone so you can see ${nameOf(player)}, who is outside the linked filters.`);
+    }
+    const button = player.querySelector<HTMLButtonElement>('button[data-player-toggle]');
+    if (button) {
+      setExpanded(button, true);
+      syncToggleAll();
+    }
+    player.scrollIntoView({ block: 'start' });
+    return player;
+  }
+  window.addEventListener('hashchange', openFromHash);
+  const linked = openFromHash();
+
+  // Arriving from a shared player link: the web fonts load after the first scroll and the text
+  // above the table gets shorter, sliding the player under the sticky headers. For the first few
+  // seconds, scroll back to the player whenever the page height changes, unless the visitor scrolls.
+  if (linked) {
+    const events = ['wheel', 'touchstart', 'keydown', 'mousedown'] as const;
+    const observer = new ResizeObserver(() => {
+      measureHeader();
+      linked.scrollIntoView({ block: 'start', behavior: 'instant' });
+    });
+    const stop = () => {
+      observer.disconnect();
+      events.forEach((type) => window.removeEventListener(type, stop));
+    };
+    events.forEach((type) => window.addEventListener(type, stop, { passive: true }));
+    observer.observe(document.body);
+    setTimeout(stop, 4000);
+  }
+
+  // "Back to top" without leaving "#top" in the address bar
+  document.querySelector('[data-back-to-top]')?.addEventListener('click', (event) => {
+    event.preventDefault();
+    window.scrollTo({ top: 0 });
+  });
+
+  if (table) table.dataset.ready = 'true';
+</script>

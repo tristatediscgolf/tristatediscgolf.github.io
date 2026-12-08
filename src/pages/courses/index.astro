@@ -1,0 +1,149 @@
+---
+import { getCollection, getEntry } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { siteConfig } from '../../config/site';
+import UDiscRating from '../../components/UDiscRating.astro';
+import UploadedImage from '../../components/UploadedImage.astro';
+import { recordsSlug } from '../../utils/courseRecords';
+
+const section = await getEntry('sections', 'courses');
+// Small square icon links that sit with the chips (Facebook, course website).
+// The visible square matches the chips; a wider invisible area makes them easy to tap.
+const iconLink =
+  'relative inline-flex h-8 w-8 items-center justify-center rounded-lg bg-brand-muted text-brand-ink transition hover:text-brand-secondary after:absolute after:-inset-1.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary';
+const courses = (await getCollection('courses')).sort((a, b) => (a.data.weight ?? 99) - (b.data.weight ?? 99));
+---
+<BaseLayout title={section?.data.title ?? 'Local Courses'} description={section?.data.description}>
+  <article>
+    <header class="page-header">
+      <h1 class="font-display text-5xl">{section?.data.title ?? 'Local Courses'}</h1>
+      {section?.data.description && <p class="mx-auto mt-3 max-w-2xl px-6 text-brand-surface/90">{section.data.description}</p>}
+    </header>
+
+    <div class="mx-auto w-full max-w-5xl px-6 py-12">
+      {courses.length > 0 ? (
+        <div class="grid gap-6 md:grid-cols-2">
+          {courses.map((course) => (
+            <article id={course.id} class="course-card surface-panel scroll-mt-24 overflow-hidden">
+              <div class="h-52 w-full overflow-hidden border-b border-brand-border">
+                {course.data.image ? (
+                  <UploadedImage aspect={16 / 9} src={course.data.image} alt={course.data.title} sizes="(min-width: 1024px) 474px, (min-width: 768px) 50vw, 100vw" class="h-full w-full object-cover" />
+                ) : (
+                  <div class="h-full w-full bg-brand-muted"></div>
+                )}
+              </div>
+
+              <div class="p-5">
+                <h2 class="font-display text-3xl text-brand-primary">{course.data.title}</h2>
+                {course.data.location && <p class="mt-2 text-base text-slate-700">{course.data.location}</p>}
+
+                <div class="mt-3 flex flex-wrap items-center gap-2">
+                  {course.data.holes && <span class="rounded-lg bg-brand-muted px-3 py-1 text-base font-display uppercase tracking-wide text-brand-ink">{course.data.holes} holes</span>}
+                  {course.data.udisc_rating != null && <UDiscRating rating={course.data.udisc_rating} href={course.data.udisc_link} />}
+                  {course.data.facebook_link && (
+                    <a href={course.data.facebook_link} target="_blank" rel="noopener noreferrer" title="Facebook" class={iconLink}>
+                      <svg viewBox="0 0 24 24" class="h-[1.125rem] w-[1.125rem]" fill="currentColor" aria-hidden="true">
+                        <path d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z" />
+                      </svg>
+                      <span class="sr-only">{course.data.title} on Facebook (opens in a new tab)</span>
+                    </a>
+                  )}
+                  {course.data.pdga_link && (
+                    <a href={course.data.pdga_link} target="_blank" rel="noopener noreferrer" title="PDGA course directory" class={iconLink}>
+                      <img src="/images/pdga-icon.png" alt="" aria-hidden="true" width="20" height="20" class="h-5 w-5" loading="lazy" />
+                      <span class="sr-only">{course.data.title} in the PDGA course directory (opens in a new tab)</span>
+                    </a>
+                  )}
+                  {course.data.website && (
+                    <a href={course.data.website} target="_blank" rel="noopener noreferrer" title="Course website" class={iconLink}>
+                      <svg viewBox="0 0 20 20" class="h-[1.125rem] w-[1.125rem]" fill="currentColor" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M4.25 5.5a.75.75 0 0 0-.75.75v8.5c0 .41.34.75.75.75h8.5a.75.75 0 0 0 .75-.75v-4a.75.75 0 0 1 1.5 0v4A2.25 2.25 0 0 1 12.75 17h-8.5A2.25 2.25 0 0 1 2 14.75v-8.5A2.25 2.25 0 0 1 4.25 4h5a.75.75 0 0 1 0 1.5h-5Zm7.25-.75a.75.75 0 0 1 .75-.75h3.5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0V6.56l-5.22 5.22a.75.75 0 1 1-1.06-1.06l5.22-5.22h-1.69a.75.75 0 0 1-.75-.75Z" clip-rule="evenodd" />
+                      </svg>
+                      <span class="sr-only">{course.data.title} website (opens in a new tab)</span>
+                    </a>
+                  )}
+                </div>
+
+                {course.data.description && <p class="mt-4 text-base leading-6 text-slate-700">{course.data.description}</p>}
+
+                {course.data.records && course.data.records.length > 0 && (
+                  <div class="mt-5 flex flex-wrap gap-3">
+                    {course.data.records.map((board) => (
+                      <a
+                        href={`/courses/${course.id}/records/${recordsSlug(board.format)}/`}
+                        class="rounded-lg border border-brand-accent px-4 py-2 text-base font-display uppercase tracking-wide text-brand-accent transition hover:bg-brand-accent hover:text-white"
+                      >
+                        {board.format} records
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </article>
+          ))}
+
+          <a
+            href={siteConfig.udiscURL}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="group flex w-full max-w-[24rem] items-center gap-3 justify-self-center self-center rounded-lg border border-brand-border bg-brand-surface/70 px-4 py-4 text-brand-ink shadow-soft/40 transition hover:-translate-y-0.5 hover:border-brand-secondary/35 hover:bg-brand-surface"
+          >
+            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm ring-1 ring-brand-ink/15">
+              <img src="/images/udisc-icon.png" alt="UDisc logo" class="h-7 w-7" loading="lazy" />
+            </div>
+
+            <div class="min-w-0">
+              <p class="text-xs font-display uppercase tracking-[0.18em] text-brand-ink/70">UDisc</p>
+              <h2 class="mt-1 font-display text-xl leading-tight text-brand-ink transition group-hover:text-brand-secondary">Explore more</h2>
+              <p class="mt-1 text-sm leading-5 text-slate-700">Explore even more courses on UDisc</p>
+            </div>
+          </a>
+        </div>
+      ) : (
+        <p>No courses found.</p>
+      )}
+    </div>
+  </article>
+</BaseLayout>
+
+<script>
+  // Arriving from a course link (/courses/#westy-acres): the browser scrolls to the card right away,
+  // then the web fonts load and the text above it gets shorter, sliding the card up under the sticky
+  // header. For the first few seconds, scroll back to the card whenever the page height changes,
+  // unless the visitor has started scrolling on their own.
+  const target = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+  if (target?.classList.contains('course-card')) {
+    const events = ['wheel', 'touchstart', 'keydown', 'mousedown'] as const;
+    const realign = () => target.scrollIntoView({ block: 'start', behavior: 'instant' });
+    const observer = new ResizeObserver(realign);
+    const stop = () => {
+      observer.disconnect();
+      events.forEach((type) => window.removeEventListener(type, stop));
+    };
+    events.forEach((type) => window.addEventListener(type, stop, { passive: true }));
+    observer.observe(document.body);
+    setTimeout(stop, 4000);
+  }
+</script>
+
+<style>
+  /* Arriving from a course link (/courses/#westy-acres) outlines that course's card */
+  .course-card:target {
+    outline: 2px solid theme('colors.brand.secondary');
+    outline-offset: 4px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .course-card:target {
+      animation: course-arrive 700ms cubic-bezier(0.16, 1, 0.3, 1) 250ms both;
+    }
+  }
+
+  /* The outline settles in from a little farther out, once */
+  @keyframes course-arrive {
+    from {
+      outline-color: transparent;
+      outline-offset: 14px;
+    }
+  }
+</style>

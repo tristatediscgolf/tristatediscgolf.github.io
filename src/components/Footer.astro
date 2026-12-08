@@ -1,0 +1,34 @@
+---
+import { siteConfig } from '../config/site';
+---
+<footer class="mt-16 border-t border-brand-ink/50 bg-brand-primary text-brand-surface">
+  <div class="mx-auto grid w-full max-w-6xl grid-cols-2 gap-10 px-6 py-12 sm:grid-cols-[repeat(2,16rem)]">
+    <div>
+      <h2 class="text-base font-display uppercase tracking-wider text-brand-surface/80">Quick Links</h2>
+      <ul class="mt-4 space-y-2 text-base">
+        <li><a class="hover:text-brand-accent-light" href="/series/">Series</a></li>
+        <li><a class="hover:text-brand-accent-light" href="/courses/">Courses</a></li>
+        <li><a class="hover:text-brand-accent-light" href="/leagues/">Leagues</a></li>
+        <li><a class="hover:text-brand-accent-light" href="/clubs/">Clubs</a></li>
+        <li><a class="hover:text-brand-accent-light" href="/news/">News</a></li>
+      </ul>
+    </div>
+
+    <div>
+      <h2 class="text-base font-display uppercase tracking-wider text-brand-surface/80">About</h2>
+      <ul class="mt-4 space-y-2 text-base">
+        <li><a class="hover:text-brand-accent-light" href="/about/">About Us</a></li>
+        {siteConfig.email && <li><a class="hover:text-brand-accent-light" href={`mailto:${siteConfig.email}`}>{siteConfig.email}</a></li>}
+      </ul>
+    </div>
+  </div>
+
+  <div class="border-t border-brand-surface/20">
+    <div class="mx-auto flex w-full max-w-6xl flex-col gap-3 px-6 py-4 text-base text-brand-surface/75 sm:flex-row sm:items-center sm:justify-between">
+      <p class="text-pretty">&copy; {new Date().getFullYear()} {siteConfig.clubName}. All&nbsp;rights&nbsp;reserved.</p>
+      <div class="flex gap-4">
+        <a class="hover:text-brand-accent-light" href="https://astro.build">Powered by Astro</a>
+      </div>
+    </div>
+  </div>
+</footer>

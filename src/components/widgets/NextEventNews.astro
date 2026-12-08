@@ -1,0 +1,133 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import type { UpcomingSeriesEvent } from '../../utils/series';
+import { formatDateRange, levelClass, pdgaEventUrl, seasonPath } from '../../utils/series';
+import { siteConfig } from '../../config/site';
+
+interface Props {
+  // The next few Series events, soonest first. The page shows the first one that hasn't ended.
+  upcoming: UpcomingSeriesEvent[];
+  news: CollectionEntry<'news'>[];
+}
+
+const { upcoming, news } = Astro.props;
+const day = (value: string, options: Intl.DateTimeFormatOptions) =>
+  new Date(`${value}T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', ...options });
+const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary';
+---
+<section class="py-10 sm:py-14">
+  <div class="mx-auto w-full max-w-6xl px-6">
+    <div class="grid gap-5 lg:grid-cols-3 lg:gap-8 xl:gap-10">
+      <div class="lg:max-w-[24rem]">
+        <div class="mb-4 flex items-end justify-between gap-4">
+          <h2 class="font-display text-3xl text-brand-primary">Next Event</h2>
+          <a href="/series/" class="text-base font-display uppercase tracking-wide text-brand-secondary hover:text-brand-accent">Series schedule</a>
+        </div>
+
+        {/* The build picks the next few events; the script below shows the first one that hasn't
+            ended yet, so the card stays right between builds */}
+        {upcoming.map((event, i) => {
+          const pdga = pdgaEventUrl(event.eventId);
+          return (
+            <a
+              href={pdga ?? seasonPath(event.season)}
+              target={pdga ? '_blank' : undefined}
+              rel={pdga ? 'noopener noreferrer' : undefined}
+              class={`group block surface-panel p-5 transition hover:-translate-y-0.5 ${focus}`}
+              data-next-event
+              data-ends={event.endDate ?? event.startDate}
+              hidden={i > 0 ? true : undefined}
+            >
+              <div class="flex items-start gap-4">
+                <div class="shrink-0 rounded-lg bg-brand-primary px-3 py-2 text-center text-white" aria-hidden="true">
+                  <p class="text-base font-display uppercase tracking-wide">{day(event.startDate, { month: 'short' })}</p>
+                  <p class="text-xl font-display">{day(event.startDate, { day: 'numeric' })}</p>
+                </div>
+                <div class="min-w-0">
+                  <h3 class="font-display text-2xl leading-tight text-brand-primary transition group-hover:text-brand-secondary">{event.name}</h3>
+                  <p class="mt-1 text-base text-slate-700">{formatDateRange(event.startDate, event.endDate)}</p>
+                  {event.location && <p class="text-base text-slate-700">{event.location}</p>}
+                </div>
+              </div>
+              <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-brand-border pt-3">
+                {event.level ? (
+                  <span class={`inline-flex rounded-lg px-3 py-0.5 text-sm font-display uppercase tracking-wide ${levelClass(event.level)}`}>{event.level}</span>
+                ) : (
+                  <span class="text-sm text-slate-600">{event.season.name} {siteConfig.seriesName}</span>
+                )}
+                <span class="inline-flex items-center gap-1 text-sm font-display uppercase tracking-wide text-brand-secondary group-hover:text-brand-accent">
+                  {pdga ? 'Details on PDGA' : `${event.season.name} schedule`}
+                  {pdga && (
+                    <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                      <path fill-rule="evenodd" d="M4.25 5.5a.75.75 0 0 0-.75.75v8.5c0 .41.34.75.75.75h8.5a.75.75 0 0 0 .75-.75v-4a.75.75 0 0 1 1.5 0v4A2.25 2.25 0 0 1 12.75 17h-8.5A2.25 2.25 0 0 1 2 14.75v-8.5A2.25 2.25 0 0 1 4.25 4h5a.75.75 0 0 1 0 1.5h-5Zm7.25-.75a.75.75 0 0 1 .75-.75h3.5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0V6.56l-5.22 5.22a.75.75 0 1 1-1.06-1.06l5.22-5.22h-1.69a.75.75 0 0 1-.75-.75Z" clip-rule="evenodd" />
+                    </svg>
+                  )}
+                  {pdga && <span class="sr-only">(opens in a new tab)</span>}
+                </span>
+              </div>
+            </a>
+          );
+        })}
+        <article class="surface-panel p-5" data-no-next-event hidden={upcoming.length > 0 ? true : undefined}>
+          <h3 class="font-display text-2xl text-brand-primary">No upcoming events</h3>
+          <p class="mt-2 text-base text-slate-700">
+            The next {siteConfig.seriesName} event will show here once it's on the schedule.
+          </p>
+        </article>
+      </div>
+
+      <div class="lg:col-span-2 lg:border-l lg:border-brand-border lg:pl-6 xl:pl-8">
+        <div class="mb-4 flex items-end justify-between gap-4">
+          <h2 class="font-display text-3xl text-brand-primary">Latest News</h2>
+          <a href="/news/" class="text-base font-display uppercase tracking-wide text-brand-secondary hover:text-brand-accent">Read all</a>
+        </div>
+
+        {news.length > 0 ? (
+          <div class="surface-panel p-5">
+            <div class="divide-y divide-brand-border">
+              {news.map((post) => (
+                <a href={`/news/${post.id}/`} class="group grid gap-4 py-4 first:pt-0 last:pb-0 md:grid-cols-[minmax(0,1fr)_22%] md:gap-5">
+                  <div class="order-2 min-w-0 md:order-1">
+                    <h3 class="font-display text-2xl text-brand-primary transition group-hover:text-brand-secondary">{post.data.title}</h3>
+                    <p class="mt-1 text-base font-display uppercase tracking-wide text-slate-500">{post.data.date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</p>
+                    {post.data.description && <p class="mt-2 text-base leading-6 text-slate-700">{post.data.description}</p>}
+                  </div>
+                  <div class="order-1 aspect-[16/9] overflow-hidden rounded-lg border border-brand-border bg-brand-background md:order-2 md:aspect-auto md:self-stretch">
+                    {post.data.image ? (
+                      <img src={post.data.image} alt={post.data.title} class="h-full w-full object-cover" loading="lazy" />
+                    ) : (
+                      <div class="h-full min-h-20 w-full bg-brand-muted"></div>
+                    )}
+                  </div>
+                </a>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <article class="surface-panel p-5">
+            <h3 class="font-display text-2xl text-brand-primary">No news posts yet</h3>
+            <p class="mt-2 text-base text-slate-700">News updates will appear here once you publish your first post.</p>
+          </article>
+        )}
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  // Show the first event that hasn't ended yet (Eastern time), in case the site was built a while ago
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+  const cards = [...document.querySelectorAll<HTMLElement>('[data-next-event]')];
+  const next = cards.find((card) => (card.dataset.ends ?? '') >= today);
+  cards.forEach((card) => (card.hidden = card !== next));
+  const empty = document.querySelector<HTMLElement>('[data-no-next-event]');
+  if (empty) empty.hidden = Boolean(next);
+</script>
+
+<style>
+  /* Tailwind's display classes would otherwise override the hidden attribute */
+  [data-next-event][hidden],
+  [data-no-next-event][hidden] {
+    display: none;
+  }
+</style>

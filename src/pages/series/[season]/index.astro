@@ -1,0 +1,31 @@
+---
+// One page per series season, e.g. /series/2026/
+import { siteConfig } from '../../../config/site';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import SeriesSeason from '../../../components/series/SeriesSeason.astro';
+import type { SeriesSeasonRef } from '../../../utils/series';
+import { fetchSeriesIndex, fetchSeason, sortSeasons, toSlug } from '../../../utils/series';
+
+export async function getStaticPaths() {
+  const index = await fetchSeriesIndex();
+  const seasons = sortSeasons(index?.seasons ?? []);
+  return seasons.map((season) => ({
+    params: { season: toSlug(season.id) },
+    props: { season, seasons, seriesName: siteConfig.seriesName }
+  }));
+}
+
+interface Props {
+  season: SeriesSeasonRef;
+  seasons: SeriesSeasonRef[];
+  seriesName: string;
+}
+
+const { season, seasons, seriesName } = Astro.props;
+const data = await fetchSeason(season);
+---
+<BaseLayout title={`${season.name} ${seriesName}`} description={`${season.name} schedule and standings for the ${seriesName}.`}>
+  <article>
+    <SeriesSeason seriesName={seriesName} season={season} seasons={seasons} data={data} />
+  </article>
+</BaseLayout>

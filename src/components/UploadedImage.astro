@@ -1,0 +1,40 @@
+---
+// A photo uploaded through the CMS (e.g. "/images/uploads/hole-9.jpg"), resized at build time
+// into smaller WebP files so phones don't download the full camera original.
+// Any other image URL falls back to a plain <img>.
+import { Image } from 'astro:assets';
+import { uploadedImage } from '../utils/uploads';
+
+interface Props {
+  src: string;
+  alt: string;
+  // How wide the image is shown, for the browser to pick a file (see `sizes` on <img>)
+  sizes: string;
+  class?: string;
+  loading?: 'lazy' | 'eager';
+  // Width ÷ height of the frame the photo fills. The photo is cropped to it at build time,
+  // so a tall portrait shown in a wide card doesn't ship the parts that are cut off.
+  aspect?: number;
+}
+
+const { src, alt, sizes, class: className, loading = 'lazy', aspect } = Astro.props;
+const image = uploadedImage(src);
+// Widths cover a phone-width card up to a high-resolution desktop card; never upscale
+const widths = image ? [480, 720, 960, 1440].filter((w) => w <= image.width) : [];
+const width = image ? (widths.length ? widths[Math.min(2, widths.length - 1)] : image.width) : 0;
+---
+{image ? (
+  <Image
+    src={image}
+    alt={alt}
+    widths={widths.length ? widths : [image.width]}
+    width={width}
+    height={aspect ? Math.round(width / aspect) : undefined}
+    fit={aspect ? 'cover' : undefined}
+    sizes={sizes}
+    loading={loading}
+    class={className}
+  />
+) : (
+  <img src={src} alt={alt} class={className} loading={loading} decoding="async" />
+)}

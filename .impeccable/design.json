@@ -1,0 +1,438 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-23T01:13:08.135751+00:00",
+  "title": "Design System: Tri-State Disc Golf Association",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Granite Slate",
+        "canonical": "#334155",
+        "tonalRamp": [
+          "#0F172A",
+          "#1E293B",
+          "#334155",
+          "#475569",
+          "#64748B",
+          "#94A3B8",
+          "#CBD5E1",
+          "#F1F5F9"
+        ]
+      },
+      "secondary": {
+        "role": "secondary",
+        "displayName": "Trail Marker Blue",
+        "canonical": "#1F6FB5",
+        "tonalRamp": [
+          "#0E2F4D",
+          "#154A7A",
+          "#1F6FB5",
+          "#3B87C9",
+          "#629FD6",
+          "#8DBAE3",
+          "#BBD6EF",
+          "#E3EEF8"
+        ]
+      },
+      "accent": {
+        "role": "tertiary",
+        "displayName": "White Pine Green",
+        "canonical": "#2F855A",
+        "tonalRamp": [
+          "#22543D",
+          "#276749",
+          "#2F855A",
+          "#38A169",
+          "#48BB78",
+          "#68D391",
+          "#9AE6B4",
+          "#C6F6D5"
+        ]
+      },
+      "accent-light": {
+        "role": "tertiary",
+        "displayName": "Lichen Green",
+        "canonical": "#9AE6B4",
+        "tonalRamp": [
+          "#22543D",
+          "#276749",
+          "#2F855A",
+          "#38A169",
+          "#48BB78",
+          "#68D391",
+          "#9AE6B4",
+          "#C6F6D5"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Night Ink",
+        "canonical": "#1E293B",
+        "tonalRamp": [
+          "#0F172A",
+          "#1E293B",
+          "#334155",
+          "#475569",
+          "#64748B",
+          "#94A3B8",
+          "#CBD5E1",
+          "#F1F5F9"
+        ]
+      },
+      "body-text": {
+        "role": "neutral",
+        "displayName": "Body Ink",
+        "canonical": "#0F172A",
+        "tonalRamp": [
+          "#0F172A",
+          "#1E293B",
+          "#334155",
+          "#475569",
+          "#64748B",
+          "#94A3B8",
+          "#CBD5E1",
+          "#F1F5F9"
+        ]
+      },
+      "secondary-text": {
+        "role": "neutral",
+        "displayName": "Granite Slate (text)",
+        "canonical": "#334155",
+        "tonalRamp": [
+          "#0F172A",
+          "#1E293B",
+          "#334155",
+          "#475569",
+          "#64748B",
+          "#94A3B8",
+          "#CBD5E1",
+          "#F1F5F9"
+        ]
+      },
+      "quiet-text": {
+        "role": "neutral",
+        "displayName": "Quiet Slate",
+        "canonical": "#64748B",
+        "tonalRamp": [
+          "#0F172A",
+          "#1E293B",
+          "#334155",
+          "#475569",
+          "#64748B",
+          "#94A3B8",
+          "#CBD5E1",
+          "#F1F5F9"
+        ]
+      },
+      "background": {
+        "role": "neutral",
+        "displayName": "Morning Fog",
+        "canonical": "#F8FAFC",
+        "tonalRamp": [
+          "#0F172A",
+          "#1E293B",
+          "#334155",
+          "#475569",
+          "#64748B",
+          "#94A3B8",
+          "#CBD5E1",
+          "#F1F5F9"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Mist",
+        "canonical": "#F1F5F9",
+        "tonalRamp": [
+          "#0F172A",
+          "#1E293B",
+          "#334155",
+          "#475569",
+          "#64748B",
+          "#94A3B8",
+          "#CBD5E1",
+          "#F1F5F9"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Weathered Birch",
+        "canonical": "#E2E8F0",
+        "tonalRamp": [
+          "#0F172A",
+          "#1E293B",
+          "#334155",
+          "#475569",
+          "#64748B",
+          "#94A3B8",
+          "#CBD5E1",
+          "#F1F5F9"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Trail Edge",
+        "canonical": "#CBD5E1",
+        "tonalRamp": [
+          "#0F172A",
+          "#1E293B",
+          "#334155",
+          "#475569",
+          "#64748B",
+          "#94A3B8",
+          "#CBD5E1",
+          "#F1F5F9"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel White",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#0F172A",
+          "#1E293B",
+          "#334155",
+          "#475569",
+          "#64748B",
+          "#94A3B8",
+          "#CBD5E1",
+          "#F1F5F9"
+        ]
+      },
+      "info-tint": {
+        "role": "secondary",
+        "displayName": "Trail Marker Wash",
+        "canonical": "#E9F1F8",
+        "tonalRamp": [
+          "#0E2F4D",
+          "#154A7A",
+          "#1F6FB5",
+          "#3B87C9",
+          "#629FD6",
+          "#8DBAE3",
+          "#BBD6EF",
+          "#E3EEF8"
+        ]
+      },
+      "tier-gold-bg": {
+        "role": "neutral",
+        "displayName": "Gold Tier Wash",
+        "canonical": "#FEF3C7",
+        "tonalRamp": [
+          "#451A03",
+          "#78350F",
+          "#92400E",
+          "#B45309",
+          "#D97706",
+          "#F59E0B",
+          "#FCD34D",
+          "#FEF3C7"
+        ]
+      },
+      "tier-gold-text": {
+        "role": "neutral",
+        "displayName": "Gold Tier Ink",
+        "canonical": "#78350F",
+        "tonalRamp": [
+          "#451A03",
+          "#78350F",
+          "#92400E",
+          "#B45309",
+          "#D97706",
+          "#F59E0B",
+          "#FCD34D",
+          "#FEF3C7"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page banner titles and the home hero tagline."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section headings."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card, course, news, and division titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running copy and Markdown prose."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons, nav, chips, dates, table headers."
+      },
+      "eyebrow": {
+        "displayName": "Eyebrow",
+        "purpose": "Wide-tracked kicker above a title."
+      },
+      "data": {
+        "displayName": "Data",
+        "purpose": "Table cells; numeric columns tabular and right-aligned."
+      }
+    },
+    "shadows": [
+      {
+        "name": "soft",
+        "value": "0 12px 30px -18px rgba(15, 23, 42, 0.45)",
+        "purpose": "Incumbent: hero primary button and highlight cards. Do not extend (Border First Rule)."
+      },
+      {
+        "name": "panel",
+        "value": "0 18px 44px -26px rgba(15, 23, 42, 0.45)",
+        "purpose": "Incumbent: .surface-panel cards and the mobile nav dropdown. Reserve for floating surfaces going forward."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-standard",
+        "value": "cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Tailwind default transition easing, 150ms, for color and background changes."
+      },
+      {
+        "name": "lift-hover",
+        "value": "translateY(-2px)",
+        "purpose": "Linked cards rise 2px on hover."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "White Pine Green call to action; turns Granite Slate on hover.",
+      "html": "<a class=\"ds-btn-primary\" href=\"#\">Explore the Series</a>",
+      "css": ".ds-btn-primary{display:inline-block;background:#2F855A;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-family:'Barlow Condensed', ui-sans-serif, system-ui, sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:0.025em;font-size:1rem;line-height:1.5;transition:background-color 150ms cubic-bezier(0.4,0,0.2,1);}.ds-btn-primary:hover{background:#334155;}.ds-btn-primary:focus-visible{outline:2px solid #1F6FB5;outline-offset:2px;}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Outlined quiet action beside a primary.",
+      "html": "<a class=\"ds-btn-secondary\" href=\"#\">Find a Course</a>",
+      "css": ".ds-btn-secondary{display:inline-block;background:#F8FAFC;color:#1E293B;border:1px solid #CBD5E1;padding:12px 20px;border-radius:8px;text-decoration:none;font-family:'Barlow Condensed', ui-sans-serif, system-ui, sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:0.025em;font-size:1rem;line-height:1.5;transition:background-color 150ms cubic-bezier(0.4,0,0.2,1);}.ds-btn-secondary:hover{background:#E2E8F0;}.ds-btn-secondary:focus-visible{outline:2px solid #1F6FB5;outline-offset:2px;}"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "Sticky bar with condensed uppercase pill links; active is solid Granite Slate.",
+      "html": "<nav class=\"ds-nav\"><span class=\"ds-nav-mark\">Tri-State DGA</span><ul><li><a href=\"#\">Home</a></li><li><a href=\"#\" class=\"is-active\">Series</a></li><li><a href=\"#\">Courses</a></li><li><a href=\"#\">Leagues</a></li></ul></nav>",
+      "css": ".ds-nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 24px;background:rgba(248,250,252,0.95);border-bottom:1px solid #CBD5E1;}.ds-nav-mark{font-family:'Barlow Condensed', ui-sans-serif, system-ui, sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;font-size:1.5rem;color:#1E293B;}.ds-nav ul{display:flex;gap:4px;list-style:none;margin:0;padding:0;}.ds-nav a{display:block;padding:8px 12px;border-radius:8px;color:#1E293B;text-decoration:none;font-family:'Barlow Condensed', ui-sans-serif, system-ui, sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;transition:background-color 150ms,color 150ms;}.ds-nav a:hover{background:#E2E8F0;color:#334155;}.ds-nav a.is-active{background:#334155;color:#fff;}.ds-nav a:focus-visible{outline:2px solid #1F6FB5;outline-offset:2px;}"
+    },
+    {
+      "name": "Chips",
+      "kind": "chip",
+      "refersTo": "chip-meta",
+      "description": "Meta, info, and Series tier chips.",
+      "html": "<div class=\"ds-chips\"><span class=\"ds-chip\">18 holes</span><span class=\"ds-chip ds-chip-info\">Intermediate</span><span class=\"ds-chip ds-chip-gold\">Gold</span><span class=\"ds-chip ds-chip-plat\">Platinum</span><span class=\"ds-chip\">Iron</span></div>",
+      "css": ".ds-chips{display:flex;flex-wrap:wrap;gap:8px;}.ds-chip{display:inline-flex;padding:4px 12px;border-radius:8px;background:#E2E8F0;color:#1E293B;font-family:'Barlow Condensed', ui-sans-serif, system-ui, sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:0.025em;font-size:1rem;line-height:1.5;}.ds-chip-info{background:#E9F1F8;color:#1F6FB5;}.ds-chip-gold{background:#FEF3C7;color:#78350F;}.ds-chip-plat{background:#334155;color:#fff;}"
+    },
+    {
+      "name": "Course Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Linked card: photo slot, condensed title, location, chips. Border-first.",
+      "html": "<a class=\"ds-card\" href=\"#\"><div class=\"ds-card-img\"></div><div class=\"ds-card-body\"><h3>Otter Brook</h3><p>Otter Brook Recreation Area, Keene, NH</p><span class=\"ds-card-chip\">18 holes</span></div></a>",
+      "css": ".ds-card{display:block;max-width:320px;background:#fff;border:1px solid #CBD5E1;border-radius:8px;overflow:hidden;text-decoration:none;transition:transform 150ms cubic-bezier(0.4,0,0.2,1);}.ds-card:hover{transform:translateY(-2px);}.ds-card:focus-visible{outline:2px solid #1F6FB5;outline-offset:2px;}.ds-card-img{height:176px;background:#E2E8F0;border-bottom:1px solid #CBD5E1;}.ds-card-body{padding:20px;}.ds-card h3{margin:0;font-family:'Barlow Condensed', ui-sans-serif, system-ui, sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:0.025em;font-size:1.5rem;line-height:1.33;color:#334155;transition:color 150ms;}.ds-card:hover h3{color:#1F6FB5;}.ds-card p{margin:8px 0 12px;font-family:'Source Sans 3', ui-sans-serif, system-ui, sans-serif;color:#334155;}.ds-card-chip{display:inline-flex;padding:4px 12px;border-radius:8px;background:#E2E8F0;color:#1E293B;font-family:'Barlow Condensed', ui-sans-serif, system-ui, sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:0.025em;font-size:1rem;line-height:1.5;}"
+    },
+    {
+      "name": "Page Banner",
+      "kind": "custom",
+      "refersTo": "page-header",
+      "description": "Full-width Granite Slate banner opening each inner page.",
+      "html": "<header class=\"ds-banner\"><p>Tri-State Series</p><h1>2026 Season</h1></header>",
+      "css": ".ds-banner{background:#334155;color:#fff;text-align:center;padding:48px 24px;}.ds-banner p{margin:0;font-family:'Barlow Condensed', ui-sans-serif, system-ui, sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:0.2em;color:rgba(255,255,255,0.8);}.ds-banner h1{margin:8px 0 0;font-family:'Barlow Condensed', ui-sans-serif, system-ui, sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:0.025em;font-size:3rem;line-height:1;}"
+    },
+    {
+      "name": "Scorecard Table",
+      "kind": "custom",
+      "refersTo": "table-header",
+      "description": "Series standings: slate header bar, striped rows, blue player links, tabular right-aligned points.",
+      "html": "<div class=\"ds-table\"><table><thead><tr><th>Rank</th><th>Player</th><th class=\"num\">Rounds</th><th class=\"num\">Points</th></tr></thead><tbody><tr><td>1</td><td><a href=\"#\">Player One</a></td><td class=\"num\">4</td><td class=\"num pts\">3,912.40</td></tr><tr><td>2</td><td><a href=\"#\">Player Two</a></td><td class=\"num\">4</td><td class=\"num pts\">3,887.12</td></tr><tr><td>T3</td><td><a href=\"#\">Player Three</a></td><td class=\"num\">3</td><td class=\"num pts\">2,950.00</td></tr></tbody></table></div>",
+      "css": ".ds-table{border:1px solid #CBD5E1;border-radius:8px;overflow-x:auto;background:#fff;}.ds-table table{width:100%;border-collapse:collapse;text-align:left;font-family:'Source Sans 3', ui-sans-serif, system-ui, sans-serif;color:#1E293B;}.ds-table th{background:#334155;color:#fff;padding:12px 16px;font-family:'Barlow Condensed', ui-sans-serif, system-ui, sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:0.025em;font-size:1rem;line-height:1.5;}.ds-table td{padding:12px 16px;border-top:1px solid #E2E8F0;}.ds-table tbody tr:nth-child(even){background:rgba(226,232,240,0.3);}.ds-table .num{text-align:right;font-variant-numeric:tabular-nums;}.ds-table .pts{font-weight:600;}.ds-table a{color:#1F6FB5;text-decoration:none;}.ds-table a:hover{color:#2F855A;text-decoration:underline;}.ds-table a:focus-visible{outline:2px solid #1F6FB5;outline-offset:2px;}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Regional Scorecard",
+    "overview": "Above all, this is a well-kept scorecard for a three-state region: standings, schedules, course records, and league times in tidy rows that a player can read on a phone in the parking lot. The scorecard sets the order of things. Condensed uppercase labels, slate header bars, tabular numbers, and quiet dividers make the data look settled and trustworthy.\n\nTwo other ideas shape how it feels. The **Course Kiosk**, the signboard at hole 1, makes it sturdy and useful at a glance: plain labels, no decoration standing between a player and the answer. The **Trailhead Board**, the community notice board at the edge of the woods, makes it friendly, outdoorsy, and local. Real photos of real courses and real people carry that warmth, along with the greens and blues of New England woods and water, and the steady habit of naming the club that runs each course.\n\nThe density is moderate. Pages sit in a centered column up to 72rem wide, with generous vertical rhythm between sections and compact rows inside the data. The mood is friendly, outdoorsy, and local, never corporate or flashy.",
+    "keyCharacteristics": [
+      "Condensed, uppercase Barlow Condensed for every heading, label, button, and chip. Source Sans 3 for reading.",
+      "A cool slate base with two signal colors: White Pine Green for actions and Trail Marker Blue for links.",
+      "Slate title banners and table headers frame each page like the top of a scorecard.",
+      "Real course and community photography wherever there's an image slot.",
+      "Gently curved corners (8px) everywhere. Borders hold the structure, and shadows are on their way out."
+    ],
+    "rules": [
+      {
+        "name": "The Two Signals Rule",
+        "body": "Green means \"do something\" (buttons, calls to action). Blue means \"go somewhere\" (links). Don't swap them, and don't add a third signal hue.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Palette File Rule",
+        "body": "Every brand color is set in `src/config/theme.mjs` and used through `brand-*` classes. Never hard-code a brand hex in a template. (The Tailwind slate and amber shades above are the only exceptions, used for text weight and tier chips.)",
+        "section": "colors"
+      },
+      {
+        "name": "The Condensed Caps Rule",
+        "body": "Every heading, label, button, chip, and table header is Barlow Condensed in uppercase. Running text and table cells never are.",
+        "section": "typography"
+      },
+      {
+        "name": "The Aligned Numbers Rule",
+        "body": "Any column of scores, points, or counts uses tabular figures and right alignment, so the numbers line up like a printed scorecard.",
+        "section": "typography"
+      },
+      {
+        "name": "The Border First Rule",
+        "body": "New surfaces separate themselves with a 1px Trail Edge border and a tonal step. They don't add a shadow. Keep existing shadows until a refinement pass removes them on purpose, and don't add new shadow tokens.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Floating Menu Exception",
+        "body": "A shadow is justified only on things that float above content: the open mobile nav dropdown, and future menus or popovers.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** take every color from `src/config/theme.mjs` through `brand-*` classes, so a palette change reaches every page.",
+      "**Do** set headings, labels, buttons, chips, and table headers in uppercase Barlow Condensed, and running text in Source Sans 3.",
+      "**Do** keep green for actions and blue for links (The Two Signals Rule).",
+      "**Do** right-align numeric columns with tabular figures.",
+      "**Do** use real course and community photos in image slots. Fall back to a plain Weathered Birch block, never stock imagery.",
+      "**Do** separate new surfaces with a 1px Trail Edge border and a tonal step rather than a shadow (The Border First Rule).",
+      "**Do** add a visible focus style that matches the hover treatment when touching interactive components. Today they rely on browser defaults.",
+      "**Do** place the Association logo (`public/images/tri-state-logo.png`, black line art on a transparent background) on light surfaces only; on dark ones its lines disappear."
+    ],
+    "donts": [
+      "**Don't** hard-code brand hex values in templates.",
+      "**Don't** add new shadow tokens or put shadows on non-floating surfaces.",
+      "**Don't** introduce a third signal hue, or use White Pine Green for plain links.",
+      "**Don't** set running text or table data in the condensed display face."
+    ]
+  }
+}

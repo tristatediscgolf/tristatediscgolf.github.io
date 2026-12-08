@@ -1,0 +1,35 @@
+---
+const items = [
+  {
+    title: 'Local Courses',
+    body: 'Find courses across Massachusetts, Vermont, and New Hampshire.',
+    href: '/courses/',
+    cta: 'Explore courses'
+  },
+  {
+    title: 'Tri-State Series',
+    body: 'Follow the season-long series schedule and division standings across the region.',
+    href: '/series/',
+    cta: 'View the series'
+  },
+  {
+    title: 'News & Updates',
+    body: 'Stay informed about regional announcements, course updates, and community wins.',
+    href: '/news/',
+    cta: 'Read latest updates'
+  }
+];
+---
+<section class="py-10 sm:py-14">
+  <div class="mx-auto w-full max-w-6xl px-6">
+    <div class="grid gap-5 md:grid-cols-3">
+      {items.map((item) => (
+        <a href={item.href} class="group block rounded-lg border border-brand-border bg-white/90 p-6 shadow-soft transition hover:-translate-y-0.5 hover:border-brand-accent/50">
+          <h2 class="border-l-4 border-l-brand-accent pl-3 font-display text-2xl text-brand-primary transition group-hover:text-brand-secondary">{item.title}</h2>
+          <p class="mt-3 text-base leading-6 text-slate-700">{item.body}</p>
+          <p class="mt-4 text-base font-display uppercase tracking-wide text-brand-accent">{item.cta}</p>
+        </a>
+      ))}
+    </div>
+  </div>
+</section>

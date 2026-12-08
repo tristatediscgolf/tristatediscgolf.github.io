@@ -1,0 +1,29 @@
+---
+// Series home: shows the most recent season.
+import { siteConfig } from '../../config/site';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SeriesSeason from '../../components/series/SeriesSeason.astro';
+import { fetchSeriesIndex, fetchSeason, sortSeasons } from '../../utils/series';
+
+const index = await fetchSeriesIndex();
+const seasons = sortSeasons(index?.seasons ?? []);
+const latest = seasons[0];
+const data = latest ? await fetchSeason(latest) : null;
+const seriesName = siteConfig.seriesName;
+---
+<BaseLayout title={seriesName} description={`Schedule and standings for the ${seriesName}.`}>
+  <article>
+    {latest ? (
+      <SeriesSeason seriesName={seriesName} season={latest} seasons={seasons} data={data} />
+    ) : (
+      <>
+        <header class="page-header">
+          <h1 class="font-display text-5xl">{seriesName}</h1>
+        </header>
+        <div class="mx-auto w-full max-w-5xl px-6 py-12">
+          <p class="text-slate-700">Series schedule and standings aren't available right now. Check back soon.</p>
+        </div>
+      </>
+    )}
+  </article>
+</BaseLayout>

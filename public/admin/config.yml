@@ -1,0 +1,357 @@
+# Sveltia CMS Configuration for the Tri-State Disc Golf Association
+# This is a drop-in replacement for Decap/Netlify CMS with improved UI
+# Documentation: https://sveltia.app/docs
+
+# ============================================================================
+# BACKEND CONFIGURATION
+# ============================================================================
+# Defines how content is stored and retrieved
+backend:
+  name: github
+  repo: "tristatediscgolf/tristatediscgolf.github.io"
+  branch: main
+  # OAuth proxy URL - uncomment after deploying a Cloudflare Worker for this site
+  # See setup guide: https://sveltia.app/docs/deployment
+  # base_url: "https://YOUR-PROJECT.workers.dev"
+
+# ============================================================================
+# MEDIA CONFIGURATION
+# ============================================================================
+# Defines where uploaded images and files are stored
+media_folder: "public/images/uploads"  # Where files are saved in the repo
+public_folder: "/images/uploads"       # Public URL path for accessing files
+
+# ============================================================================
+# SITE URL
+# ============================================================================
+# Used for preview and editorial workflow features
+site_url: "https://tristatediscgolf.github.io"
+
+# ============================================================================
+# COLLECTIONS
+# ============================================================================
+# Define all content types that editors can manage
+collections:
+
+  # --------------------------------------------------------------------------
+  # NEWS POSTS - Blog posts and announcements
+  # --------------------------------------------------------------------------
+  - name: news
+    label: News Posts
+    folder: "src/content/news"
+    create: true
+    slug: "{{slug}}"
+    fields:
+      - name: title
+        label: Title
+        widget: string
+        required: true
+        hint: "Catchy headline for the news post"
+
+      - name: date
+        label: Publish Date
+        widget: datetime
+        required: true
+        date_format: "YYYY-MM-DD"
+        time_format: "HH:mm"
+
+      - name: author
+        label: Author
+        widget: string
+        required: true
+        hint: "Name of the person who wrote this post"
+
+      - name: description
+        label: Summary
+        widget: text
+        hint: "Brief summary that appears in listings"
+
+      - name: image
+        label: Featured Image
+        widget: image
+        required: false
+        multiple: false
+
+      - name: body
+        label: Content
+        widget: markdown
+        required: true
+
+  # --------------------------------------------------------------------------
+  # COURSES - Local and regional disc golf courses
+  # --------------------------------------------------------------------------
+  - name: courses
+    label: Courses
+    folder: "src/content/courses"
+    create: true
+    slug: "{{slug}}"
+    filter:
+      field: title
+      pattern: "^(?!_)"  # Hide files starting with underscore
+    fields:
+      - name: title
+        label: Course Name
+        widget: string
+        required: true
+
+      - name: weight
+        label: Display Order
+        widget: number
+        required: true
+        value_type: int
+        default: 50
+        hint: "Lower numbers appear first in listings"
+
+      - name: location
+        label: Location
+        widget: string
+        required: true
+        hint: "City or neighborhood"
+
+      - name: holes
+        label: Number of Holes
+        widget: number
+        required: true
+        value_type: int
+        min: 1
+        max: 27
+
+      - name: udisc_link
+        label: UDisc Course Link
+        widget: string
+        required: false
+        hint: "Link to course on UDisc.com"
+
+      - name: udisc_rating
+        label: UDisc Rating
+        widget: number
+        required: false
+        value_type: float
+        min: 0
+        max: 5
+        step: 0.1
+        hint: "The star rating shown on the course's UDisc page, e.g. 4.3. Update it by hand when UDisc's rating changes."
+
+      - name: website
+        label: Course Website
+        widget: string
+        required: false
+        hint: "The course's own website (full link starting with https://)"
+
+      - name: facebook_link
+        label: Course Facebook Page
+        widget: string
+        required: false
+        hint: "Facebook page or group for the course (full link starting with https://)"
+
+      - name: dgcr_link
+        label: Disc Golf Course Review Link
+        widget: string
+        required: false
+        hint: "Link to the course on dgcoursereview.com"
+
+      - name: pdga_link
+        label: PDGA Course Link
+        widget: string
+        required: false
+        hint: "Link to the course in the PDGA course directory (pdga.com)"
+
+      - name: image
+        label: Course Photo
+        widget: image
+        required: false
+        multiple: false
+
+      - name: description
+        label: Description
+        widget: text
+        hint: "Brief info about the course"
+
+      - name: records
+        label: Course Records
+        widget: list
+        required: false
+        hint: "One entry per format (Singles, Doubles...). Each gets a records page."
+        fields:
+          - { name: format, label: Format, widget: string }
+          - { name: url, label: Records JSON URL, widget: string }
+          - { name: limit, label: Show Top N (optional), widget: number, value_type: int, required: false, hint: "e.g. 30 shows ranks 1-30. Leave blank to show everyone." }
+
+      - name: body
+        label: Detailed Info
+        widget: markdown
+        required: true
+        hint: "Layout description, amenities, history, etc."
+
+  # --------------------------------------------------------------------------
+  # CLUBS - Local clubs and course memberships, listed on the Clubs page
+  # --------------------------------------------------------------------------
+  - name: clubs
+    label: Clubs
+    folder: "src/content/clubs"
+    create: true
+    slug: "{{slug}}"
+    identifier_field: name
+    fields:
+      - name: name
+        label: Club Name
+        widget: string
+        required: true
+        hint: "For a course membership, the course's name"
+
+      - name: type
+        label: Type
+        widget: select
+        required: true
+        default: club
+        options:
+          - { label: "Club", value: club }
+          - { label: "Course membership", value: course-membership }
+        hint: "Each type gets its own section on the Clubs page"
+
+      - name: weight
+        label: Display Order
+        widget: number
+        required: false
+        value_type: int
+        default: 50
+        hint: "Lower numbers appear first"
+
+      - name: location
+        label: Location
+        widget: string
+        required: false
+        hint: "Home town, e.g. Keene, NH"
+
+      - name: facebook_link
+        label: Facebook Page
+        widget: string
+        required: false
+        hint: "Facebook page or group for the club (full link starting with https://)"
+
+      - name: registration_link
+        label: Membership Sign-up Link
+        widget: string
+        required: false
+        hint: "Where players join the club or buy the membership (full link starting with https://)"
+
+      - name: website
+        label: Club Website
+        widget: string
+        required: false
+        hint: "The club's own website (full link starting with https://)"
+
+  # --------------------------------------------------------------------------
+  # SOCIALS - Social media links displayed in the footer
+  # --------------------------------------------------------------------------
+  - name: socials
+    label: Social Links
+    folder: "src/content/socials"
+    create: true
+    slug: "{{slug}}"
+    description: "Local club and course social links shown in the footer"
+    fields:
+      - name: title
+        label: Platform Name
+        widget: string
+        required: true
+        hint: "e.g., Facebook, Instagram, YouTube"
+
+      - name: link
+        label: URL
+        widget: string
+        required: true
+        hint: "Full URL to your social media profile"
+
+      - name: icon
+        label: Icon
+        widget: select
+        required: true
+        options:
+          - facebook
+          - instagram
+          - discord
+        hint: "Which icon to display"
+
+      - name: weight
+        label: Display Order
+        widget: number
+        required: true
+        value_type: int
+        hint: "Lower numbers appear first"
+
+  # --------------------------------------------------------------------------
+  # PAGES - Static pages (About, Volunteer, Clubs, Leagues)
+  # --------------------------------------------------------------------------
+  - name: pages
+    label: Pages
+    description: "Static pages like About, Clubs, and Leagues"
+    files:
+
+      # About Page
+      - name: about
+        label: About Page
+        file: "src/content/site/about.md"
+        fields:
+          - name: title
+            label: Page Title
+            widget: string
+
+          - name: description
+            label: Description
+            widget: text
+
+          - name: body
+            label: Content
+            widget: markdown
+
+      # Clubs Page
+      - name: clubs
+        label: Clubs Page
+        file: "src/content/site/clubs.md"
+        fields:
+          - name: title
+            label: Page Title
+            widget: string
+
+          - name: description
+            label: Description
+            widget: text
+
+          - name: body
+            label: Content
+            widget: markdown
+
+      # Volunteer Page
+      - name: volunteer
+        label: Volunteer Page
+        file: "src/content/site/volunteer.md"
+        fields:
+          - name: title
+            label: Page Title
+            widget: string
+
+          - name: description
+            label: Description
+            widget: text
+
+          - name: body
+            label: Content
+            widget: markdown
+
+      # Leagues Page
+      - name: leagues
+        label: Leagues Page
+        file: "src/content/site/leagues.md"
+        fields:
+          - name: title
+            label: Page Title
+            widget: string
+
+          - name: description
+            label: Description
+            widget: text
+
+          - name: body
+            label: Content
+            widget: markdown

@@ -1,0 +1,56 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-brand-background font-body text-base leading-7 text-slate-900 antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-display uppercase tracking-wide;
+  }
+}
+
+@layer components {
+  .site-nav-menu.active {
+    @apply flex;
+  }
+
+  /* Title banner at the top of every page */
+  .page-header {
+    @apply bg-brand-primary py-12 text-center text-white;
+  }
+
+  .surface-panel {
+    @apply rounded-lg border border-brand-border bg-white/90 shadow-panel backdrop-blur;
+  }
+
+  .texture-noise {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .texture-noise::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0.04;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    background-size: 180px 180px;
+    z-index: 1;
+  }
+
+  .texture-noise > * {
+    position: relative;
+    z-index: 2;
+  }
+}

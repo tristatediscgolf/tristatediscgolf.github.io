@@ -1,0 +1,238 @@
+---
+// One series season: schedule, Open and Women standings beside it, then a top-5 preview of each other division.
+// Used by /series/ (latest season) and /series/<season>/.
+// Each season stands on its own: nothing here reads or links to another season's results.
+import type { SeriesSeasonData, SeriesSeasonRef, StandingsFilter } from '../../utils/series';
+import DivisionPreview from './DivisionPreview.astro';
+import {
+  STATE_OPTIONS,
+  divisionLabel,
+  divisionSlug,
+  formatDateRange,
+  formatUpdated,
+  levelClass,
+  matchesFilter,
+  pdgaEventUrl,
+  rankWithin,
+  ratingDivisions,
+  seasonPath,
+  standingsStatus,
+  standingsUrl
+} from '../../utils/series';
+
+interface Props {
+  seriesName: string;
+  season: SeriesSeasonRef;
+  seasons: SeriesSeasonRef[]; // newest first
+  data: SeriesSeasonData | null;
+}
+
+const { seriesName, season, seasons, data } = Astro.props;
+
+const events = data?.events ?? [];
+const rules = data?.rules;
+const updated = formatUpdated(data?.generatedAt ?? season.generatedAt);
+
+const playerCount = data?.playerCount ?? season.playerCount ?? 0;
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+// Every preview is a view of the full standings (everyone in the Series), filtered and re-ranked
+// the same way the standings page does it, and links to that view.
+const everyone = data?.standings ?? [];
+const divisions = ratingDivisions(data);
+function view(title: string, filter: StandingsFilter, label: string | null) {
+  const players = rankWithin(everyone.filter((p) => matchesFilter(p, filter, divisions)));
+  const isEveryone = Object.keys(filter).length === 0;
+  return {
+    title,
+    href: standingsUrl(season, filter),
+    players,
+    more: isEveryone ? 'Full standings' : undefined,
+    who: label ?? 'Everyone',
+    label: isEveryone ? label : [label, plural(players.length, 'player')].filter(Boolean).join(' · ')
+  };
+}
+// All players and Women sit beside the schedule; rating divisions and states follow below
+const featured = [view('All players', {}, null), view('Women', { gender: 'women' }, 'All women')];
+const others = [
+  ...divisions.map((d) => view(d.name, { division: divisionSlug(d) }, divisionLabel(d))),
+  ...STATE_OPTIONS.filter((o) => o.code).map((o) => view(o.label, { state: o.value }, `${o.code} players`))
+];
+// Before anyone has played, the standings are one short note instead of a card per division
+const started = playerCount > 0;
+const hasUnofficial = (data?.standings ?? []).some((p) => (p.countedRounds ?? []).some((r) => r.isUnofficial));
+const status = standingsStatus(events, data?.generatedAt, hasUnofficial);
+const firstEvent = events.find((e) => e.startDate);
+
+// Compact rows: the schedule sits beside the standings, so it shouldn't run far past them
+const th = 'px-3 py-2 text-sm font-display uppercase tracking-wide sm:px-4';
+// Tablet rows have no second line, so a little more padding keeps them a 44px tap target
+const td = 'px-3 py-2 leading-5 sm:px-4 sm:py-2.5 lg:py-2';
+const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary';
+const link = `text-brand-secondary underline-offset-2 hover:text-brand-accent hover:underline ${focus}`;
+const panel = 'flex flex-col overflow-hidden rounded-lg border border-brand-border bg-white';
+const moreLink = `inline-flex min-h-11 items-center font-display uppercase tracking-wide text-brand-secondary hover:text-brand-accent ${focus}`;
+// The name's last word and the new-tab icon stay together, so the icon never wraps onto a line alone
+const splitLast = (name: string) => {
+  const i = name.trimEnd().lastIndexOf(' ');
+  return i < 0 ? ['', name] : [name.slice(0, i + 1), name.slice(i + 1)];
+};
+const pointsRule = rules?.countedRounds ? `Points are each player's best ${rules.countedRounds} round ratings, plus event bonus.` : null;
+---
+<header class="page-header">
+  <h1 class="font-display text-5xl">{season.name} {seriesName}</h1>
+</header>
+
+<div class="mx-auto w-full max-w-6xl px-6 py-12">
+  <div class="mb-8 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+    {seasons.length > 1 && (
+      <nav aria-label="Series seasons" class="flex flex-wrap gap-2">
+        {seasons.map((s) => (
+          <a
+            href={seasonPath(s)}
+            aria-current={s.id === season.id ? 'page' : undefined}
+            class={`inline-flex min-h-11 items-center rounded-lg px-4 text-base font-display uppercase tracking-wide transition ${focus} ${
+              s.id === season.id
+                ? 'bg-brand-primary text-white'
+                : 'border border-brand-border bg-white text-brand-ink hover:bg-brand-muted'
+            }`}
+          >
+            {s.name}
+          </a>
+        ))}
+      </nav>
+    )}
+    {/* On phones the schedule comes first, so the standings are a tap away */}
+    {started && (
+      <a href="#standings-title" class={`${moreLink} gap-1 lg:hidden`}>
+        Jump to standings
+        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
+        </svg>
+      </a>
+    )}
+  </div>
+
+  {/* Schedule and Open standings side by side on wide screens, stacked on phones */}
+  <div class="lg:grid lg:grid-cols-12 lg:items-start lg:gap-10">
+    <section aria-labelledby="schedule-title" class="lg:col-span-7">
+      <h2 id="schedule-title" class="scroll-mt-24 font-display text-4xl text-brand-primary">Schedule</h2>
+      {events.length > 0 && (
+        <p class="mt-2 text-slate-700">{plural(events.length, 'event')}</p>
+      )}
+      {events.length > 0 ? (
+        <div class="mt-5 overflow-x-auto rounded-lg border border-brand-border bg-white">
+          <table class="w-full text-left text-slate-800">
+            <thead class="bg-brand-primary text-white">
+              <tr>
+                <th class={th}>Date</th>
+                <th class={th}>Event</th>
+                <th class={`${th} hidden sm:table-cell`}>Level</th>
+                <th class={`${th} hidden sm:table-cell lg:hidden`}>Location</th>
+              </tr>
+            </thead>
+            <tbody>
+              {events.map((event) => (
+                <tr class="border-t border-brand-muted even:bg-brand-muted/30">
+                  <td class={`${td} whitespace-nowrap align-top text-[0.9375rem] tabular-nums sm:align-middle ${event.startDate ? '' : 'text-slate-600'}`}>
+                    {formatDateRange(event.startDate, event.endDate, { year: false })}
+                  </td>
+                  {/* The link covers the whole cell, so the tap target is the row's height, not the name's */}
+                  <td class={`${td} relative`}>
+                    <span class="text-[0.9375rem] font-semibold">
+                      {pdgaEventUrl(event.eventId) ? (
+                        <a href={pdgaEventUrl(event.eventId)} target="_blank" rel="noopener noreferrer" class={`${link} after:absolute after:inset-0`}>
+                          {splitLast(event.name)[0]}
+                          <span class="whitespace-nowrap">
+                            {splitLast(event.name)[1]}
+                            <svg class="ml-1 inline h-3.5 w-3.5 -translate-y-px align-middle" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M4.25 5.5a.75.75 0 0 0-.75.75v8.5c0 .41.34.75.75.75h8.5a.75.75 0 0 0 .75-.75v-4a.75.75 0 0 1 1.5 0v4A2.25 2.25 0 0 1 12.75 17h-8.5A2.25 2.25 0 0 1 2 14.75v-8.5A2.25 2.25 0 0 1 4.25 4h5a.75.75 0 0 1 0 1.5h-5Zm7.25-.75a.75.75 0 0 1 .75-.75h3.5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0V6.56l-5.22 5.22a.75.75 0 1 1-1.06-1.06l5.22-5.22h-1.69a.75.75 0 0 1-.75-.75Z" clip-rule="evenodd" />
+                          </svg>
+                          </span>
+                          <span class="sr-only">(PDGA event page, opens in a new tab)</span>
+                        </a>
+                      ) : (
+                        event.name
+                      )}
+                    </span>
+                    {/* Where columns are hidden, level and location sit under the event name */}
+                    <span class="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-slate-600 sm:hidden lg:flex">
+                      {event.level && (
+                        <span class={`inline-flex rounded px-2 py-0.5 text-xs font-display uppercase tracking-wide sm:hidden ${levelClass(event.level)}`}>{event.level}</span>
+                      )}
+                      {event.location}
+                    </span>
+                  </td>
+                  <td class={`${td} hidden sm:table-cell`}>
+                    {event.level && (
+                      <span class={`inline-flex rounded-lg px-3 py-0.5 text-sm font-display uppercase tracking-wide ${levelClass(event.level)}`}>{event.level}</span>
+                    )}
+                  </td>
+                  <td class={`${td} hidden whitespace-nowrap sm:table-cell lg:hidden`}>{event.location ?? ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p class="mt-4 text-slate-700">{data ? 'No events have been scheduled for this season yet.' : "The schedule isn't available right now. Check back soon."}</p>
+      )}
+    </section>
+
+    <section class="mt-14 lg:col-span-5 lg:mt-0" aria-labelledby="standings-title">
+      <h2 id="standings-title" class="scroll-mt-24 font-display text-4xl text-brand-primary">Standings</h2>
+
+      {!data ? (
+        <p class="mt-4 text-slate-700">Standings aren't available right now. Check back soon.</p>
+      ) : started ? (
+        <>
+          <p class="mt-2 text-slate-700">
+            {[status, plural(playerCount, 'player'), updated ? `Updated ${updated}` : null].filter(Boolean).join(' · ')}
+          </p>
+          {pointsRule && <p class="mt-1 text-sm text-slate-600">{pointsRule}</p>}
+
+          <div class="mt-5 space-y-6">
+            {featured.map((v) => <DivisionPreview {...v} />)}
+          </div>
+
+        </>
+      ) : (
+        <div class={`${panel} mt-5 px-5 py-5`}>
+          <p class="text-lg text-slate-800">
+            Standings start after the first {season.name} Series event{firstEvent ? <>, {firstEvent.name} on {formatDateRange(firstEvent.startDate, firstEvent.endDate)}</> : ''}.
+          </p>
+          <p class="mt-2 text-slate-700">
+            Play a rated round at any event on the schedule and you'll appear here once the standings next update.
+            {pointsRule && <> {pointsRule}</>}
+          </p>
+          {others.length > 0 && (
+            <>
+              <h3 class="mt-5 font-display text-xl uppercase tracking-wide text-brand-ink">Divisions</h3>
+              <ul class="mt-2 grid grid-cols-2 gap-x-4 text-base">
+                {[...featured, ...others].map((v) => (
+                  <li>
+                    <a href={v.href} class={`flex min-h-11 flex-col justify-center leading-tight ${focus} group`}>
+                      <span class="font-display uppercase tracking-wide text-brand-secondary group-hover:text-brand-accent">{v.title}</span>
+                      <span class="text-sm text-slate-600">{v.who}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      )}
+    </section>
+  </div>
+
+  {started && others.length > 0 && (
+    <section class="mt-14" aria-labelledby="divisions-title">
+      <h2 id="divisions-title" class="font-display text-4xl text-brand-primary">Divisions</h2>
+      <p class="mt-2 text-slate-700">Divisions follow PDGA player rating, and states follow each player's PDGA location. The standings page combines them with gender, too.</p>
+
+      <div class="mt-6 grid gap-6 md:grid-cols-2">
+        {others.map((v) => <DivisionPreview {...v} />)}
+      </div>
+    </section>
+  )}
+</div>

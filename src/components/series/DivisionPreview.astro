@@ -1,0 +1,62 @@
+---
+// A short ranking card on the season page: a title, who it's for, the top few players, and a link to
+// that view of the full standings. Player names open that player's row there.
+import type { SeriesPlayer } from '../../utils/series';
+import { formatPoints, formatRank, playerAnchor, playerName } from '../../utils/series';
+
+interface Props {
+  title: string;
+  label: string | null; // "Rated 970+ · 29 players"
+  href: string; // the standings view: /series/2026/standings/?division=gold
+  players: SeriesPlayer[]; // already ranked within this view
+  more?: string; // link text to the full view; "Full Gold standings" by default
+  size?: number;
+}
+
+const { title, label, href, players, more = `Full ${title} standings`, size = 5 } = Astro.props;
+const top = players.slice(0, size);
+const [path, query = ''] = href.split('?');
+const playerHref = (p: SeriesPlayer) => `${path}${query ? `?${query}` : ''}#${playerAnchor(p)}`;
+
+const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary';
+const link = `text-brand-secondary underline-offset-2 hover:text-brand-accent hover:underline ${focus}`;
+---
+<article class="flex flex-col overflow-hidden rounded-lg border border-brand-border bg-white">
+  <div class="border-b border-brand-border px-5 py-4">
+    <h3 class="font-display text-3xl text-brand-primary">
+      <a href={href} class={`hover:text-brand-secondary ${focus}`}>{title}</a>
+    </h3>
+    {label && <p class="text-sm text-slate-600">{label}</p>}
+  </div>
+
+  {top.length > 0 ? (
+    <table class="w-full text-left text-slate-800">
+      <thead class="text-sm font-display uppercase tracking-wide text-slate-600">
+        <tr>
+          <th class="w-16 px-5 py-2">Rank</th>
+          <th class="px-2 py-2">Player</th>
+          <th class="px-2 py-2 text-right">Rounds</th>
+          <th class="px-5 py-2 text-right">Points</th>
+        </tr>
+      </thead>
+      <tbody>
+        {top.map((player) => (
+          <tr class="border-t border-brand-muted">
+            <td class="whitespace-nowrap px-5 py-2 tabular-nums">{formatRank(player)}</td>
+            <td class="px-2 py-2"><a href={playerHref(player)} class={link}>{playerName(player)}</a></td>
+            <td class="px-2 py-2 text-right tabular-nums">{player.roundsCounted}</td>
+            <td class="px-5 py-2 text-right font-semibold tabular-nums">{formatPoints(player.sum)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  ) : (
+    <p class="px-5 py-4 text-slate-700">No players here yet.</p>
+  )}
+
+  <div class="mt-auto border-t border-brand-border px-5 py-1">
+    <a href={href} class={`inline-flex min-h-11 items-center font-display uppercase tracking-wide text-brand-secondary hover:text-brand-accent ${focus}`}>
+      {more}
+    </a>
+  </div>
+</article>

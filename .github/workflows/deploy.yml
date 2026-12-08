@@ -1,0 +1,47 @@
+name: Deploy to GitHub Pages
+
+on:
+  # Every push to main
+  push:
+    branches: [main]
+  # Daily at 12:00 UTC, so Series standings and the homepage's Next Event stay current
+  # (they're fetched and chosen at build time). GitHub may start scheduled runs a few minutes late.
+  schedule:
+    - cron: '0 12 * * *'
+  # The "Run workflow" button on the Actions tab
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time; a newer run waits rather than cancelling one mid-deploy
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Content QA
+        run: bash scripts/qa-content.sh
+
+      # Installs dependencies, runs `npm run build` (astro check + astro build), and uploads dist/
+      - name: Build
+        uses: withastro/action@v5
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
