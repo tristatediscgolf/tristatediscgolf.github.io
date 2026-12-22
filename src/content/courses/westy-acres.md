@@ -2,7 +2,7 @@
 title: Westy Acres
 weight: 1
 location: Greenfield, MA
-holes: 27
+holes: 30
 udisc_link: https://udisc.com/courses/westy-acres-0c3n
 udisc_rating: 4.7
 website: https://westyacres.com
