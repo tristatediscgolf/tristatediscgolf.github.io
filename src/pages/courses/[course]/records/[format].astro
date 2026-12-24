@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../../../layouts/BaseLayout.astro';
 import { fetchCourseScores, recordsSlug } from '../../../../utils/courseRecords';
+import type { CourseScore } from '../../../../utils/courseRecords';
 
 export async function getStaticPaths() {
   const courses = await getCollection('courses');
@@ -15,10 +16,17 @@ export async function getStaticPaths() {
 
 const { course, board } = Astro.props;
 const data = await fetchCourseScores(board.url);
-// Only ranked scores (unranked ones, like 9-hole rounds, have no scoreRank). With a limit,
-// keep every score ranked within it, so a tie at the cutoff stays together.
+// Boards rank by score unless set to rank by PDGA round rating (courses with layouts of very
+// different difficulty, like Westy Acres, where scores relative to par don't compare).
+const byRating = board.rank_by === 'rating';
+const rankOf = (s: CourseScore) => (byRating ? s.ratingRank : s.scoreRank);
+const tiedOf = (s: CourseScore) => (byRating ? s.ratingRankTied : s.scoreRankTied);
+// Only ranked scores (unranked ones, like 9-hole rounds, have no rank). With a limit, keep every
+// score ranked within it, so a tie at the cutoff stays together.
 const rows = data
-  ? data.scores.filter((s) => s.scoreRank != null && (!board.limit || s.scoreRank <= board.limit))
+  ? data.scores
+      .filter((s) => rankOf(s) != null && (!board.limit || rankOf(s)! <= board.limit))
+      .sort((a, b) => rankOf(a)! - rankOf(b)!)
   : [];
 
 // Optional columns appear only when the data has them (e.g. PDGA boards).
@@ -90,22 +98,22 @@ const sortButton = 'inline-flex items-center gap-1 uppercase tracking-wide hover
       {data && rows.length > 0 ? (
         <>
           <p class="mb-4 text-sm text-slate-500">
-            {board.limit && <span>Top {board.limit}</span>}
+            {board.limit && <span>Top {board.limit}{byRating ? ' by PDGA rating' : ''}</span>}
             {board.limit && updated && <span> · </span>}
             {updated && <span>Last updated {updated}</span>}
           </p>
 
           <div class="overflow-x-auto rounded-lg border border-brand-border bg-white">
-            <table class="w-full text-left text-slate-800">
+            <table class="w-full text-left text-slate-800" data-initial-sort={byRating ? 'rating' : 'score'}>
               <thead class="bg-brand-primary text-white">
                 <tr class="font-display uppercase tracking-wide">
                   <th class="px-4 py-3">Rank</th>
-                  <th class="px-4 py-3" aria-sort="ascending">
-                    <button type="button" data-sort-key="score" data-sort-first="ascending" class={sortButton}>Score<span data-sort-icon aria-hidden="true">↑</span></button>
+                  <th class="px-4 py-3" aria-sort={byRating ? 'none' : 'ascending'}>
+                    <button type="button" data-sort-key="score" data-sort-first="ascending" class={sortButton}>Score<span data-sort-icon aria-hidden="true">{byRating ? '↕' : '↑'}</span></button>
                   </th>
                   {hasRating && (
-                    <th class="px-4 py-3" aria-sort="none">
-                      <button type="button" data-sort-key="rating" data-sort-first="descending" class={sortButton}>Rating<span data-sort-icon aria-hidden="true">↕</span></button>
+                    <th class="px-4 py-3" aria-sort={byRating ? 'descending' : 'none'}>
+                      <button type="button" data-sort-key="rating" data-sort-first="descending" class={sortButton}>Rating<span data-sort-icon aria-hidden="true">{byRating ? '↓' : '↕'}</span></button>
                     </th>
                   )}
                   <th class="px-4 py-3">Name</th>
@@ -129,7 +137,7 @@ const sortButton = 'inline-flex items-center gap-1 uppercase tracking-wide hover
                     data-holes={s.played ?? 0}
                     data-rating={s.rating ?? 0}
                   >
-                    <td class="px-4 py-2 whitespace-nowrap">{s.scoreRankTied ? `T-${s.scoreRank}` : s.scoreRank}</td>
+                    <td class="px-4 py-2 whitespace-nowrap">{tiedOf(s) ? `T-${rankOf(s)}` : rankOf(s)}</td>
                     <td class="px-4 py-2 font-semibold">{formatScore(s.score)}</td>
                     {hasRating && <td class="px-4 py-2">{s.rating ?? ''}</td>}
                     <td class="px-4 py-2">
@@ -151,7 +159,7 @@ const sortButton = 'inline-flex items-center gap-1 uppercase tracking-wide hover
                             truncate(s.eventName, 40)
                           )}
                         </div>
-                        <div class="text-slate-500" title={s.layoutName ?? undefined}>{roundLine(s)}</div>
+                        <div class="text-slate-600" title={s.layoutName ?? undefined}>{roundLine(s)}</div>
                       </td>
                     ) : (
                       <td class="px-4 py-2">{s.format ?? ''}</td>
@@ -175,11 +183,11 @@ const sortButton = 'inline-flex items-center gap-1 uppercase tracking-wide hover
 </BaseLayout>
 
 <script>
-  // Click a header to sort by it; click again to flip. Score starts lowest first (the JSON's
-  // original order); Date starts newest first; Holes starts highest first.
+  // Click a header to sort by it; click again to flip. Score starts lowest first; Rating, Date,
+  // and Holes start highest first. The page opens sorted by the board's rank (score or rating).
   const buttons = document.querySelectorAll<HTMLButtonElement>('button[data-sort-key]');
-  let activeKey = 'score';
-  let direction: 'descending' | 'ascending' = 'ascending';
+  let activeKey = document.querySelector<HTMLElement>('[data-initial-sort]')?.dataset.initialSort ?? 'score';
+  let direction: 'descending' | 'ascending' = activeKey === 'rating' ? 'descending' : 'ascending';
 
   buttons.forEach((button) => {
     button.addEventListener('click', () => {
@@ -198,7 +206,7 @@ const sortButton = 'inline-flex items-center gap-1 uppercase tracking-wide hover
       rows.sort((a, b) => {
         const diff = num(a, key) - num(b, key);
         if (diff !== 0) return direction === 'descending' ? -diff : diff;
-        return num(a, 'order') - num(b, 'order'); // ties keep the JSON order
+        return num(a, 'order') - num(b, 'order'); // ties keep the board's rank order
       });
       tbody.append(...rows);
 

@@ -54,7 +54,11 @@ const courses = defineCollection({
           format: z.string(),
           url: z.string(),
           // Optional: only show ranks up to this number (e.g. 30 = "Top 30")
-          limit: z.number().optional()
+          limit: z.number().optional(),
+          // How the board is ranked, limited, and first sorted: by score relative to par (the
+          // default), or by PDGA round rating, for courses whose layouts vary too much for
+          // scores to compare
+          rank_by: z.enum(['score', 'rating']).optional()
         })
       )
       .optional()

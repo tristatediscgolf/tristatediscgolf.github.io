@@ -15,6 +15,7 @@ records:
   - format: PDGA Singles
     url: https://evankkerns.github.io/leaderboarder/api/courses/otterbrook/pdga-singles/scores.json
     limit: 100
+    rank_by: rating
 ---
 
 ## Course Overview

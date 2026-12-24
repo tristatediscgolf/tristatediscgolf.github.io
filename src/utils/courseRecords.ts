@@ -8,6 +8,8 @@ export interface CourseScore {
   format: string | null;
   played: number | null; // holes played
   rating?: number | null;
+  ratingRank?: number | null; // rank by round rating, highest first
+  ratingRankTied?: boolean;
   division?: string | null;
   par?: number | null;
   pdgaProfileUrl?: string | null;
