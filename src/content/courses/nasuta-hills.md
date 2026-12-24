@@ -6,6 +6,7 @@ holes: 18
 udisc_link: https://udisc.com/courses/nasuta-hills-18-hole-layout-sEK5
 udisc_rating: 4.4
 facebook_link: https://www.facebook.com/profile.php?id=100091920549883
+image: /images/uploads/nasuta_hills_2.jpg
 description: A free, privately owned 18-hole course on very hilly land in Guilford, VT, with open-field holes leading into technical woods. Schedule before you play.
 ---
 
