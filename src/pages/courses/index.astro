@@ -25,19 +25,21 @@ const courses = (await getCollection('courses')).sort((a, b) => (a.data.weight ?
         <div class="grid gap-6 md:grid-cols-2">
           {courses.map((course) => (
             <article id={course.id} class="course-card surface-panel scroll-mt-24 overflow-hidden">
-              <div class="h-52 w-full overflow-hidden border-b border-brand-border">
+              <div class="h-36 w-full overflow-hidden border-b border-brand-border">
                 {course.data.image ? (
-                  <UploadedImage aspect={16 / 9} src={course.data.image} alt={course.data.title} sizes="(min-width: 1024px) 474px, (min-width: 768px) 50vw, 100vw" class="h-full w-full object-cover" />
+                  <UploadedImage aspect={3} src={course.data.image} alt={course.data.title} sizes="(min-width: 1024px) 474px, (min-width: 768px) 50vw, 100vw" class="h-full w-full object-cover" />
                 ) : (
                   <div class="h-full w-full bg-brand-muted"></div>
                 )}
               </div>
 
-              <div class="p-5">
-                <h2 class="font-display text-3xl text-brand-primary">{course.data.title}</h2>
-                {course.data.location && <p class="mt-2 text-base text-slate-700">{course.data.location}</p>}
+              <div class="p-4">
+                <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <h2 class="font-display text-2xl leading-tight text-brand-primary">{course.data.title}</h2>
+                  {course.data.location && <p class="text-base text-slate-700">{course.data.location}</p>}
+                </div>
 
-                <div class="mt-3 flex flex-wrap items-center gap-2">
+                <div class="mt-2.5 flex flex-wrap items-center gap-2">
                   {course.data.holes && <span class="rounded-lg bg-brand-muted px-3 py-1 text-base font-display uppercase tracking-wide text-brand-ink">{course.data.holes} holes</span>}
                   {course.data.udisc_rating != null && <UDiscRating rating={course.data.udisc_rating} href={course.data.udisc_link} />}
                   {course.data.facebook_link && (
@@ -64,19 +66,23 @@ const courses = (await getCollection('courses')).sort((a, b) => (a.data.weight ?
                   )}
                 </div>
 
-                {course.data.description && <p class="mt-4 text-base leading-6 text-slate-700">{course.data.description}</p>}
+                {course.data.description && <p class="mt-3 line-clamp-2 text-base leading-6 text-slate-700">{course.data.description}</p>}
 
                 {course.data.records && course.data.records.length > 0 && (
-                  <div class="mt-5 flex flex-wrap gap-3">
-                    {course.data.records.map((board) => (
-                      <a
-                        href={`/courses/${course.id}/records/${recordsSlug(board.format)}/`}
-                        class="rounded-lg border border-brand-accent px-4 py-2 text-base font-display uppercase tracking-wide text-brand-accent transition hover:bg-brand-accent hover:text-white"
-                      >
-                        {board.format} records
-                      </a>
+                  <p class="mt-2.5 flex flex-wrap items-baseline gap-x-2 text-base">
+                    <span class="font-display uppercase tracking-wide text-slate-600">Records</span>
+                    {course.data.records.map((board, i) => (
+                      <>
+                        {i > 0 && <span aria-hidden="true" class="text-slate-400">·</span>}
+                        <a
+                          href={`/courses/${course.id}/records/${recordsSlug(board.format)}/`}
+                          class="font-semibold text-brand-secondary underline decoration-brand-secondary/30 underline-offset-4 transition hover:decoration-brand-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary"
+                        >
+                          {board.format}<span class="sr-only"> course records</span>
+                        </a>
+                      </>
                     ))}
-                  </div>
+                  </p>
                 )}
               </div>
             </article>
@@ -86,17 +92,16 @@ const courses = (await getCollection('courses')).sort((a, b) => (a.data.weight ?
             href={siteConfig.udiscURL}
             target="_blank"
             rel="noopener noreferrer"
-            class="group flex w-full max-w-[24rem] items-center gap-3 justify-self-center self-center rounded-lg border border-brand-border bg-brand-surface/70 px-4 py-4 text-brand-ink shadow-soft/40 transition hover:-translate-y-0.5 hover:border-brand-secondary/35 hover:bg-brand-surface"
+            class="group flex items-center gap-3 rounded-lg border border-brand-border bg-brand-surface/70 px-4 py-3 text-brand-ink transition hover:border-brand-secondary/35 hover:bg-brand-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary md:col-span-2"
           >
-            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm ring-1 ring-brand-ink/15">
-              <img src="/images/udisc-icon.png" alt="UDisc logo" class="h-7 w-7" loading="lazy" />
-            </div>
-
-            <div class="min-w-0">
-              <p class="text-xs font-display uppercase tracking-[0.18em] text-brand-ink/70">UDisc</p>
-              <h2 class="mt-1 font-display text-xl leading-tight text-brand-ink transition group-hover:text-brand-secondary">Explore more</h2>
-              <p class="mt-1 text-sm leading-5 text-slate-700">Explore even more courses on UDisc</p>
-            </div>
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white ring-1 ring-brand-ink/15">
+              <img src="/images/udisc-icon.png" alt="" aria-hidden="true" width="24" height="24" class="h-6 w-6" loading="lazy" />
+            </span>
+            <span class="font-display text-xl uppercase leading-tight tracking-wide transition group-hover:text-brand-secondary">Explore more courses on UDisc</span>
+            <svg viewBox="0 0 20 20" class="ml-auto h-5 w-5 shrink-0 text-slate-500 transition group-hover:translate-x-0.5 group-hover:text-brand-secondary" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.638L10.23 5.29a.75.75 0 1 1 1.04-1.08l5.5 5.25a.75.75 0 0 1 0 1.08l-5.5 5.25a.75.75 0 1 1-1.04-1.08l4.158-3.96H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd" />
+            </svg>
+            <span class="sr-only">(opens in a new tab)</span>
           </a>
         </div>
       ) : (
