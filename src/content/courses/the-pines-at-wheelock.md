@@ -8,7 +8,7 @@ udisc_rating: 3.9
 facebook_link: https://www.facebook.com/groups/1293486248716469
 pdga_link: https://www.pdga.com/course-directory/course/pines-wheelock
 image: /images/uploads/the-pines-hole-9.jpg
-description: A short, flat, beginner-friendly 9-hole pitch and putt course at Wheelock Park in Keene
+description: A short, flat, beginner-friendly 9-hole course at Wheelock Park in Keene, NH.
 # Course records. Each format gets its own page; change the url here if the data source moves.
 records:
   - format: Singles

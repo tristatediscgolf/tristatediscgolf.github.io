@@ -9,7 +9,7 @@ facebook_link: https://www.facebook.com/groups/310170949106752/
 dgcr_link: https://www.dgcoursereview.com/course.php?id=6470
 pdga_link: https://www.pdga.com/course-directory/course/otter-brook-disc-golf-course
 image: /images/uploads/otter-brook-hole-12.jpg
-description: A wooded, hilly 18-hole course outside Keene, NH, built and maintained by Keene Disc Golf Club volunteers
+description: A free, wooded, hilly 18-hole course on the edge of Keene, NH, built and maintained by Keene Disc Golf Club.
 # Course records. Each format gets its own page; change the url here if the data source moves.
 records:
   - format: PDGA Singles

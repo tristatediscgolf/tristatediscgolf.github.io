@@ -8,7 +8,7 @@ udisc_rating: 4.3
 facebook_link: https://www.facebook.com/livingmemorialparkdiscgolf
 pdga_link: https://www.pdga.com/course-directory/course/living-memorial-park
 image: /images/uploads/living-memorial-park-hole-18.jpeg
-description: The free, wooded, and hilly Rotary Disc Golf Course at Brattleboro's Living Memorial Park, recently expanded from 18 to 26 holes
+description: A free, wooded, and hilly course at Brattleboro's Living Memorial Park, recently expanded from 18 to 26 holes.
 ---
 
 ## Course Overview
